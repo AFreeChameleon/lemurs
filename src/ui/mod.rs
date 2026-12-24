@@ -7,8 +7,6 @@ use std::time::Duration;
 
 use crate::config::{Config, FocusBehaviour, SwitcherVisibility};
 use crate::info_caching::{get_cached_information, set_cache};
-use crate::post_login::PostLoginEnvironment;
-use crate::{start_session, Hooks, StartSessionError};
 use status_message::StatusMessage;
 
 use crossterm::cursor::MoveTo;
@@ -167,21 +165,11 @@ enum UIThreadRequest {
 struct Widgets {
     background: BackgroundWidget,
     key_menu: KeyMenuWidget,
-    environment: Arc<Mutex<SwitcherWidget<PostLoginEnvironment>>>,
     username: Arc<Mutex<InputFieldWidget>>,
     password: Arc<Mutex<InputFieldWidget>>,
 }
 
 impl Widgets {
-    fn environment_guard(&self) -> MutexGuard<'_, SwitcherWidget<PostLoginEnvironment>> {
-        match self.environment.lock() {
-            Ok(guard) => guard,
-            Err(err) => {
-                error!("Lock failed. Reason: {}", err);
-                std::process::exit(1);
-            }
-        }
-    }
     fn username_guard(&self) -> MutexGuard<'_, InputFieldWidget> {
         match self.username.lock() {
             Ok(guard) => guard,
@@ -201,14 +189,6 @@ impl Widgets {
         }
     }
 
-    fn get_environment(&self) -> Option<(String, PostLoginEnvironment)> {
-        self.environment_guard()
-            .selected()
-            .map(|s| (s.title.clone(), s.content.clone()))
-    }
-    fn environment_try_select(&self, title: &str) {
-        self.environment_guard().try_select(title);
-    }
     fn get_username(&self) -> String {
         self.username_guard().get_content()
     }
@@ -236,30 +216,6 @@ pub struct LoginForm {
 }
 
 impl LoginForm {
-    fn set_cache(&self) {
-        let env_remember = self.config.environment_switcher.remember;
-        let username_remember = self.config.username_field.remember;
-
-        if !env_remember && !username_remember {
-            info!("Nothing to cache.");
-            return;
-        }
-
-        let selected_env = if self.config.environment_switcher.remember {
-            self.widgets.get_environment().map(|(title, _)| title)
-        } else {
-            None
-        };
-        let username = self
-            .config
-            .username_field
-            .remember
-            .then_some(self.widgets.get_username());
-
-        info!("Setting cached information");
-        set_cache(selected_env.as_deref(), username.as_deref(), &self.config);
-    }
-
     fn load_cache(&self) {
         let env_remember = self.config.environment_switcher.remember;
         let username_remember = self.config.username_field.remember;
@@ -275,7 +231,6 @@ impl LoginForm {
         if env_remember {
             if let Some(env) = cached.environment() {
                 info!("Loading environment '{}' from cache", env);
-                self.widgets.environment_try_select(env);
             }
         }
     }
@@ -290,13 +245,6 @@ impl LoginForm {
                     config.environment_switcher.clone(),
                     config.system_shell.clone(),
                 ),
-                environment: Arc::new(Mutex::new(SwitcherWidget::new(
-                    crate::post_login::get_envs(&config)
-                        .into_iter()
-                        .map(|(title, content)| SwitcherItem::new(title, content))
-                        .collect(),
-                    config.environment_switcher.clone(),
-                ))),
                 username: Arc::new(Mutex::new(InputFieldWidget::new(
                     InputFieldDisplayType::Echo,
                     config.username_field.style.clone(),
@@ -321,16 +269,9 @@ impl LoginForm {
         self.load_cache();
         let input_mode = LoginFormInputMode::new(match self.config.focus_behaviour {
             FocusBehaviour::FirstNonCached => match (
-                self.config.username_field.remember && !self.widgets.get_username().is_empty(),
-                self.config.environment_switcher.remember
-                    && self
-                        .widgets
-                        .get_environment()
-                        .map(|(title, _)| !title.is_empty())
-                        .unwrap_or(false),
+                self.config.username_field.remember && !self.widgets.get_username().is_empty()
             ) {
-                (true, true) => InputMode::Password,
-                (true, _) => InputMode::Username,
+                (true) => InputMode::Username,
                 _ => {
                     if self.config.environment_switcher.switcher_visibility
                         == SwitcherVisibility::Visible
@@ -349,7 +290,6 @@ impl LoginForm {
         let status_message = LoginFormStatusMessage::new();
         let background = self.widgets.background.clone();
         let key_menu = self.widgets.key_menu.clone();
-        let environment = self.widgets.environment.clone();
         let username = self.widgets.username.clone();
         let password = self.widgets.password.clone();
 
@@ -360,7 +300,6 @@ impl LoginForm {
                 layout,
                 background.clone(),
                 key_menu.clone(),
-                environment.clone(),
                 username.clone(),
                 password.clone(),
                 input_mode.get(),
@@ -378,50 +317,12 @@ impl LoginForm {
 
         let (req_send_channel, req_recv_channel) = channel();
         std::thread::spawn(move || {
-            let mut switcher_hidden = self
-                .widgets
-                .environment
-                .lock()
-                .expect("Failed to grab environment lock")
-                .hidden();
             let input_mode = event_input_mode;
             let status_message = event_status_message;
 
             let send_ui_request = |request: UIThreadRequest| match req_send_channel.send(request) {
                 Ok(_) => {}
                 Err(err) => warn!("Failed to send UI request. Reason: {}", err),
-            };
-
-            let pre_auth = || {
-                self.widgets.clear_password();
-
-                status_message.set(InfoStatusMessage::Authenticating);
-                send_ui_request(UIThreadRequest::Redraw);
-            };
-            let pre_environment = || {
-                // Remember username and environment for next time
-                self.set_cache();
-
-                status_message.set(InfoStatusMessage::LoggingIn);
-                send_ui_request(UIThreadRequest::Redraw);
-
-                // Disable the rendering of the login manager
-                send_ui_request(UIThreadRequest::DisableTui);
-            };
-            let pre_return = || {
-                // Enable the rendering of the login manager
-                send_ui_request(UIThreadRequest::EnableTui);
-
-                status_message.clear();
-                send_ui_request(UIThreadRequest::Redraw);
-            };
-
-            let hooks = Hooks {
-                pre_validate: None,
-                pre_auth: Some(&pre_auth),
-                pre_environment: Some(&pre_environment),
-                pre_wait: None,
-                pre_return: Some(&pre_return),
             };
 
             loop {
@@ -440,55 +341,18 @@ impl LoginForm {
 
                                 status_message.clear();
                                 send_ui_request(UIThreadRequest::Redraw);
-                            } else {
-                                let environment =
-                                    self.widgets.get_environment().map(|(_, content)| content);
-                                let username = self.widgets.get_username();
-                                let password = self.widgets.get_password();
-                                let config = self.config.clone();
-
-                                let Some(post_login_env) = environment else {
-                                    status_message.set(ErrorStatusMessage::NoGraphicalEnvironment);
-                                    send_ui_request(UIThreadRequest::Redraw);
-                                    continue;
-                                };
-
-                                match start_session(
-                                    &username,
-                                    &password,
-                                    &post_login_env,
-                                    &hooks,
-                                    &config,
-                                ) {
-                                    Ok(()) => {}
-                                    Err(StartSessionError::AuthenticationError(err)) => {
-                                        status_message
-                                            .set(ErrorStatusMessage::AuthenticationError(err));
-                                        send_ui_request(UIThreadRequest::Redraw);
-                                    }
-                                    Err(StartSessionError::ForkFailed) => {
-                                        error!("Failed to fork session child process");
-                                        send_ui_request(UIThreadRequest::EnableTui);
-
-                                        status_message
-                                            .set(ErrorStatusMessage::FailedGraphicalEnvironment);
-                                        send_ui_request(UIThreadRequest::Redraw);
-                                    }
-                                }
                             }
                         }
-                        (KeyCode::Char('s'), InputMode::Normal, _) => self.set_cache(),
-
                         // On the TTY, it triggers the ALT key for some reason.
                         (KeyCode::Up | KeyCode::BackTab, _, _)
                         | (KeyCode::Tab, _, KeyModifiers::ALT | KeyModifiers::SHIFT)
                         | (KeyCode::Char('p'), _, KeyModifiers::CONTROL) => {
-                            input_mode.prev(switcher_hidden);
+                            input_mode.prev(false);
                         }
 
                         (KeyCode::Enter | KeyCode::Down | KeyCode::Tab, _, _)
                         | (KeyCode::Char('n'), _, KeyModifiers::CONTROL) => {
-                            input_mode.next(switcher_hidden);
+                            input_mode.next(false);
                         }
 
                         // Esc is the overall key to get out of your input mode
@@ -505,16 +369,8 @@ impl LoginForm {
 
                         (KeyCode::F(_), _, _) => {
                             self.widgets.key_menu.key_press(key.code);
-                            self.widgets.environment_guard().key_press(key.code);
 
-                            switcher_hidden = self
-                                .widgets
-                                .environment
-                                .lock()
-                                .expect("Failed to grab lock")
-                                .hidden();
-
-                            if matches!(input_mode.get(), InputMode::Switcher) && switcher_hidden {
+                            if matches!(input_mode.get(), InputMode::Switcher) {
                                 input_mode.next(true);
                             }
                         }
@@ -523,9 +379,6 @@ impl LoginForm {
                         // widget.
                         (k, mode, modifiers) => {
                             let status_message_opt = match mode {
-                                InputMode::Switcher => {
-                                    self.widgets.environment_guard().key_press(k)
-                                }
                                 InputMode::Username => {
                                     self.widgets.username_guard().key_press(k, modifiers)
                                 }
@@ -560,7 +413,6 @@ impl LoginForm {
                             layout,
                             background.clone(),
                             key_menu.clone(),
-                            environment.clone(),
                             username.clone(),
                             password.clone(),
                             input_mode.get(),
@@ -602,7 +454,6 @@ fn login_form_render<B: Backend>(
     chunks: Chunks,
     background: BackgroundWidget,
     key_menu: KeyMenuWidget,
-    environment: Arc<Mutex<SwitcherWidget<PostLoginEnvironment>>>,
     username: Arc<Mutex<InputFieldWidget>>,
     password: Arc<Mutex<InputFieldWidget>>,
     input_mode: InputMode,
@@ -610,17 +461,6 @@ fn login_form_render<B: Backend>(
 ) {
     background.render(frame);
     key_menu.render(frame, chunks.key_menu);
-    environment
-        .lock()
-        .unwrap_or_else(|err| {
-            error!("Failed to lock post-login environment. Reason: {}", err);
-            std::process::exit(1);
-        })
-        .render(
-            frame,
-            chunks.switcher,
-            matches!(input_mode, InputMode::Switcher),
-        );
     username
         .lock()
         .unwrap_or_else(|err| {

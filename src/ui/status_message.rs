@@ -4,11 +4,8 @@ use ratatui::style::{Color, Style};
 use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 
-use crate::auth::AuthenticationError;
-
 #[derive(Clone)]
 pub enum ErrorStatusMessage {
-    AuthenticationError(AuthenticationError),
     NoGraphicalEnvironment,
     FailedGraphicalEnvironment,
     FailedDesktop,
@@ -20,7 +17,6 @@ impl From<ErrorStatusMessage> for Box<str> {
         use ErrorStatusMessage::*;
 
         match err {
-            AuthenticationError(_) => "Authentication failed".into(),
             NoGraphicalEnvironment => "No graphical environment specified".into(),
             FailedGraphicalEnvironment => "Failed booting into the graphical environment".into(),
             FailedDesktop => "Failed booting into desktop environment".into(),

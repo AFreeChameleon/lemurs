@@ -129,7 +129,6 @@ dependencies = [
  "crossterm",
  "deentry",
  "env_logger",
- "libc",
  "log",
  "mio",
  "nix",

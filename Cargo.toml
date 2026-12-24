@@ -40,9 +40,6 @@ deentry = "0.0.1"
 rand = "0.9"
 nix = "0.23.1"
 
-# UTMPX
-libc = "0.2"
-
 # Authentication and Fetching User Data
 pam = "0.7.0"
 uzers = "0.11"
