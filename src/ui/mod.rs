@@ -295,16 +295,17 @@ impl LoginForm {
 
         let draw_action = terminal.draw(|f| {
             let layout = Chunks::new(f);
-            login_form_render(
-                f,
-                layout,
-                background.clone(),
-                key_menu.clone(),
-                username.clone(),
-                password.clone(),
-                input_mode.get(),
-                status_message.get(),
-            );
+            background_render(f, layout, background.clone(), key_menu.clone());
+            // login_form_render(
+            //     f,
+            //     layout,
+            //     background.clone(),
+            //     key_menu.clone(),
+            //     username.clone(),
+            //     password.clone(),
+            //     input_mode.get(),
+            //     status_message.get(),
+            // );
         });
 
         if let Err(err) = draw_action {
@@ -447,6 +448,20 @@ impl LoginForm {
         Ok(())
     }
 }
+
+#[allow(clippy::too_many_arguments)]
+fn background_render<B: Backend>(
+    frame: &mut Frame<B>,
+    chunks: Chunks,
+    background: BackgroundWidget,
+    key_menu: KeyMenuWidget,
+) {
+    // log::info!("Frame y: {}\nFrame x: {}", frame.size().y, frame.size().x);
+    
+    background.render(frame);
+    key_menu.render(frame, chunks.key_menu);
+}
+
 
 #[allow(clippy::too_many_arguments)]
 fn login_form_render<B: Backend>(

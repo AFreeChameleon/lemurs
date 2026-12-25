@@ -23,6 +23,7 @@ impl BackgroundWidget {
         let block = Block::default().style(self.background_style());
 
         let bounding_box = frame.size();
+        self.create_background_pattern(bounding_box.area());
 
         let block = if self.config.style.show_border {
             block
@@ -33,6 +34,30 @@ impl BackgroundWidget {
         };
 
         frame.render_widget(block, bounding_box);
+    }
+
+    fn create_background_pattern(&self, area: u16) -> String {
+        let mut pattern = String::new();
+        let mut dot_counter = 2;
+        let mut colon_counter = 3;
+        loop {
+            if pattern.len() >= area.into() {
+                break;
+            }
+            if dot_counter > 0 {
+                dot_counter -= 1;
+                pattern.push('.');
+                continue;
+            }
+            if dot_counter == 0 && colon_counter > 0 {
+                colon_counter -= 1;
+                pattern.push(':');
+                continue;
+            }
+            dot_counter = 2;
+            colon_counter = 3;
+        }
+        return pattern;
     }
 
     fn background_style(&self) -> Style {
