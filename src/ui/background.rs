@@ -1,7 +1,5 @@
 use ratatui::{
-    style::Style,
-    widgets::{Block, Borders},
-    Frame,
+    Frame, layout::{Alignment, Rect}, style::{Color, Style}, text::{Span, Text}, widgets::{Block, Borders, Paragraph, Wrap},
 };
 
 use crate::config::{get_color, BackgroundConfig};
@@ -23,7 +21,7 @@ impl BackgroundWidget {
         let block = Block::default().style(self.background_style());
 
         let bounding_box = frame.size();
-        self.create_background_pattern(bounding_box.area());
+        let pattern = self.create_background_pattern(bounding_box);
 
         let block = if self.config.style.show_border {
             block
@@ -33,30 +31,45 @@ impl BackgroundWidget {
             block
         };
 
-        frame.render_widget(block, bounding_box);
+        frame.render_widget(
+            Paragraph::new(Text::from(pattern)).alignment(Alignment::Left).block(block),
+            bounding_box
+        );
     }
 
-    fn create_background_pattern(&self, area: u16) -> String {
+    fn create_background_pattern(&self, bounding_box: Rect) -> String {
+        let columns = bounding_box.width;
+        let rows = bounding_box.height;
         let mut pattern = String::new();
         let mut dot_counter = 2;
         let mut colon_counter = 3;
-        loop {
-            if pattern.len() >= area.into() {
-                break;
+        let mut line_count;
+        for _ in 0..rows {
+            line_count = 0;
+            'inner: loop {
+                if line_count >= columns.into() {
+                    pattern.push('\n');
+                    dot_counter = 2;
+                    colon_counter = 3;
+                    break 'inner;
+                }
+                if dot_counter > 0 {
+                    dot_counter -= 1;
+                    pattern.push('⠤');
+                    line_count += 1;
+                    continue 'inner;
+                }
+                if dot_counter == 0 && colon_counter > 0 {
+                    colon_counter -= 1;
+                    pattern.push('⠶');
+                    line_count += 1;
+                    continue 'inner;
+                }
+                dot_counter = 2;
+                colon_counter = 3;
             }
-            if dot_counter > 0 {
-                dot_counter -= 1;
-                pattern.push('.');
-                continue;
-            }
-            if dot_counter == 0 && colon_counter > 0 {
-                colon_counter -= 1;
-                pattern.push(':');
-                continue;
-            }
-            dot_counter = 2;
-            colon_counter = 3;
         }
+    
         return pattern;
     }
 

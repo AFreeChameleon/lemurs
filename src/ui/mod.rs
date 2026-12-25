@@ -459,7 +459,7 @@ fn background_render<B: Backend>(
     // log::info!("Frame y: {}\nFrame x: {}", frame.size().y, frame.size().x);
     
     background.render(frame);
-    key_menu.render(frame, chunks.key_menu);
+    // key_menu.render(frame, chunks.key_menu);
 }
 
 
