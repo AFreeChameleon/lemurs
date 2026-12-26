@@ -1,5 +1,5 @@
 use ratatui::{
-    Frame, layout::{Alignment, Rect}, style::{Color, Style}, text::{Span, Text}, widgets::{Block, Borders, Paragraph, Wrap},
+    Frame, layout::{Alignment, Rect}, style::{Color, Style}, text::{Line, Span, Text}, widgets::{Block, Borders, Paragraph, Wrap},
 };
 
 use crate::config::{get_color, BackgroundConfig};
@@ -74,84 +74,84 @@ impl BackgroundWidget {
     }
 
     fn create_samurai_picture(&self) -> String {
-        let primary = Style::default().fg(get_color("#E8232E"))
-        let secondary = Style::default().fg(get_color("#FFFFFF"))
-        let lines = Text::from(vec![
-            Line::from("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⠆⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡀").style(primary),
-            Line::from("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⠆⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡀").style(primary),
-            Line::from("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⣤⣤⡶⠛⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⣷").style(primary),
-            Line::from("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⣾⣿⡿⠋⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣆⠀⠀⠀⠀⠀⠀⠀⣠⣿⠏").style(primary),
-            Line::from("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢰⣿⣿⡿⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣿⠀⠀⠀⠀⠀⠀⣼⠟⠁").style(primary),
-            Line::from("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣿⣿⣿⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⣾⠏⠀⠀⠀⠀⠀⠀⠏").style(primary),
-            Line::from("⠀⠀⠀⠀⣄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠀⢀⠊⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢰⣿⣿⣿⣿⣀⠀⣠⠀⠀⠀⠀⠀⠀⠀⢀⠟⠋").style(primary),
-            Line::from("⠀⠀⠀⠀⣿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣾⠀⠈⠀⠀⠀⠀⠀⠀⠀⢠⠀⠀⠀⠀⠀⢸⣿⣿⣿⣿⣿⣿⣿⠀⠀⠀⠀⡀").style(primary),
-            Line::from("⠀⠀⠀⠀⣿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠰⣿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠸⡀⠀⠀⠀⠀⢸⣿⣿⣿⣿⣿⣿⣿⣷⣤⣤⣾⠇⠀⠀⠀⠀⠀⠀⠀⠀⡄").style(primary),
-            Line::from("⠀⠀⠀⠀⢿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢿⣇⠀⠀⠀⠀⠀⠀⠀⠀⠀⣷⣄⠀⠀⢀⣾⣿⣿⣿⣿⣿⣿⣿⡿⠋⠙⡟⠀⠀⠀⠀⢀⠆⠀⠀⠠⠃").style(primary),
-            Line::from("⠀⠀⠀⠀⠈⠃⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠸⣿⣧⡀⠀⠀⠀⠀⣄⣀⣰⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠁⠀⠀⠀⠀⠀⠀⢀⣿⡄⠀⠀⠂⠀⠀⢠⠀⠀⠀⠀⠀⠀⡀").style(primary),
-            Line::from("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢢⡀⠀⠀⠀⠀⠀⠹⣿⣷⠀⠀⠀⠀⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠃⢀⡄⠀⠀⠀⠀⠀⣼⣿⣿⡄⠀⠀⠀⠀⢸⣧⠀⠀⠀⠀⢠⣇").style(primary),
-            Line::from("⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠀⠀⠀⠀⠙⠂⠀⠀⠀⠀⠀⢹⣿⡇⠀⠀⠀⣸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣤⣾⣇⠀⠀⠀⣠⣾⣿⣿⣿⡇⠀⠀⠀⣴⣿⣿⠀⠀⠀⠀⠀⣿⡀").style(primary),
-            Line::from("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠳⣄⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⣿⣇⣰⡆⢠⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠀⠀⠀⢀⣿⡿⠃⠀⠀⠀⠀⠀⢹⣇").style(primary),
-            Line::from("⢀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⣷⣄⠀⠀⠀⠀⠀⠀⠀⠸⣿⣿⣿⣡⣿⣿⣿⣿⣿⣿⣿⣿⣿⡟⠹⣿⣿⡿⠟⠁⢹⣿⣿⣿⣿⣿⢻⣿⣿⣿⣿⠀⠀⠀⡜⠋⠀⠀⣰⠀⠀⠀⠀⠈⡿").style(primary),
-            Line::from("⠈⢦⠀⠀⠈⠆⠀⠀⠀⠀⠀⠀⢹⣿⡆⠀⠀⠀⠀⣸⡄⠀⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠟⠁⠀⡿⠋⠀⣠⣄⢸⣿⣿⣿⣿⠏⠀⢹⣿⣿⣿⣇⠀⣼⠀⠀⠀⠀⣿⣇⠀⠀⠀⠀⠁").style(primary),
-            Line::from("⠀⠀⠳⠀⠀⠘⣦⡀⢳⣦⡄⠀⠈⣿⣿⠀⠀⠘⣄⢹⣿⡄⠘⣿⣿⣿⠻⣿⣿⠿⣿⣿⠏⠀⣠⣾⠀⠁⢠⣾⣿⣿⠈⣿⣿⣿⣟⢀⣀⡀⢻⣿⣿⣏⠀⢿⣆⠀⢄⡀⣻⣿⡄").style(primary),
-            Line::from("⠀⠀⠀⠀⠀⠀⢹⣿⣿⣏⠙⠀⠀⠘⣿⠀⠀⠀⠸⣿⣿⣿⣶⣼⣿⣿⡀⠀⠙⠀⠈⢿⠀⣼⣿⣿⣧⣀⣿⣿⣿⡇⢰⡿⠿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣇⠘⣿⡀⠘⢿⣿⣿⠁").style(primary),
-            Line::from("⠀⠀⠀⠀⠀⠀⠀⠙⠿⠋⠁⠀⠀⢀⠘⠀⣤⣤⡀⠘⢿⣿⣿⣿⣿⣿⣷⣄⠀⠀⢰⣾⣴⣿⣿⣿⣿⣿⣿⣿⣿⠁⡘⢀⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠀⢿⠀⠀⢸⣿⠋").style(primary),
-            Line::from("⢀⠀⠀⠀⠀⠀⡀⠀⠀⠀⢀⣿⣷⣾⣷⣄⣿⣿⣿⡀⠈⣿⡟⢿⡿⢿⣿⣿⣷⣄⢸⣿⣿⣿⣿⣿⠿⣿⣿⣿⡇⠀⢀⣼⣿⣿⣿⣿⣿⡿⠋⠀⠀⠀⠹⡆⢸⠀⢠⣿⠃").style(primary),
-            Line::from("⠀⠀⠀⠀⠀⠀⣷⠀⠀⢰⡟⠋⠉⠉⠉⠉⠉⠛⠛⠃⠀⢹⣷⠈⢧⠘⣿⣿⣿⣿⣿⣿⡿⢻⣿⠃⣼⣿⣿⣿⡇⢰⣿⣿⣿⣿⣿⣿⠋⠀⠀⠀⠀⠀⠀⢷⡀⠀⣾⡇⢀⣾").style(primary),
+        let primary = Style::default().fg(get_color("#E8232E"));
+        let secondary = Style::default().fg(get_color("#FFFFFF"));
+        let lines: Vec<Line> = vec![
+            Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⠆⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡀", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⠆⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡀", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⣤⣤⡶⠛⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⣷", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⣾⣿⡿⠋⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣆⠀⠀⠀⠀⠀⠀⠀⣠⣿⠏", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢰⣿⣿⡿⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣿⠀⠀⠀⠀⠀⠀⣼⠟⠁", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣿⣿⣿⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⣾⠏⠀⠀⠀⠀⠀⠀⠏", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⣄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠀⢀⠊⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢰⣿⣿⣿⣿⣀⠀⣠⠀⠀⠀⠀⠀⠀⠀⢀⠟⠋", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⣿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣾⠀⠈⠀⠀⠀⠀⠀⠀⠀⢠⠀⠀⠀⠀⠀⢸⣿⣿⣿⣿⣿⣿⣿⠀⠀⠀⠀⡀", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⣿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠰⣿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠸⡀⠀⠀⠀⠀⢸⣿⣿⣿⣿⣿⣿⣿⣷⣤⣤⣾⠇⠀⠀⠀⠀⠀⠀⠀⠀⡄", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⢿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢿⣇⠀⠀⠀⠀⠀⠀⠀⠀⠀⣷⣄⠀⠀⢀⣾⣿⣿⣿⣿⣿⣿⣿⡿⠋⠙⡟⠀⠀⠀⠀⢀⠆⠀⠀⠠⠃", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⠈⠃⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠸⣿⣧⡀⠀⠀⠀⠀⣄⣀⣰⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠁⠀⠀⠀⠀⠀⠀⢀⣿⡄⠀⠀⠂⠀⠀⢠⠀⠀⠀⠀⠀⠀⡀", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢢⡀⠀⠀⠀⠀⠀⠹⣿⣷⠀⠀⠀⠀⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠃⢀⡄⠀⠀⠀⠀⠀⣼⣿⣿⡄⠀⠀⠀⠀⢸⣧⠀⠀⠀⠀⢠⣇", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠀⠀⠀⠀⠙⠂⠀⠀⠀⠀⠀⢹⣿⡇⠀⠀⠀⣸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣤⣾⣇⠀⠀⠀⣠⣾⣿⣿⣿⡇⠀⠀⠀⣴⣿⣿⠀⠀⠀⠀⠀⣿⡀", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠳⣄⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⣿⣇⣰⡆⢠⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠀⠀⠀⢀⣿⡿⠃⠀⠀⠀⠀⠀⢹⣇", primary)),
+            Line::from(Span::styled("⢀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⣷⣄⠀⠀⠀⠀⠀⠀⠀⠸⣿⣿⣿⣡⣿⣿⣿⣿⣿⣿⣿⣿⣿⡟⠹⣿⣿⡿⠟⠁⢹⣿⣿⣿⣿⣿⢻⣿⣿⣿⣿⠀⠀⠀⡜⠋⠀⠀⣰⠀⠀⠀⠀⠈⡿", primary)),
+            Line::from(Span::styled("⠈⢦⠀⠀⠈⠆⠀⠀⠀⠀⠀⠀⢹⣿⡆⠀⠀⠀⠀⣸⡄⠀⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠟⠁⠀⡿⠋⠀⣠⣄⢸⣿⣿⣿⣿⠏⠀⢹⣿⣿⣿⣇⠀⣼⠀⠀⠀⠀⣿⣇⠀⠀⠀⠀⠁", primary)),
+            Line::from(Span::styled("⠀⠀⠳⠀⠀⠘⣦⡀⢳⣦⡄⠀⠈⣿⣿⠀⠀⠘⣄⢹⣿⡄⠘⣿⣿⣿⠻⣿⣿⠿⣿⣿⠏⠀⣠⣾⠀⠁⢠⣾⣿⣿⠈⣿⣿⣿⣟⢀⣀⡀⢻⣿⣿⣏⠀⢿⣆⠀⢄⡀⣻⣿⡄", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⢹⣿⣿⣏⠙⠀⠀⠘⣿⠀⠀⠀⠸⣿⣿⣿⣶⣼⣿⣿⡀⠀⠙⠀⠈⢿⠀⣼⣿⣿⣧⣀⣿⣿⣿⡇⢰⡿⠿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣇⠘⣿⡀⠘⢿⣿⣿⠁", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠙⠿⠋⠁⠀⠀⢀⠘⠀⣤⣤⡀⠘⢿⣿⣿⣿⣿⣿⣷⣄⠀⠀⢰⣾⣴⣿⣿⣿⣿⣿⣿⣿⣿⠁⡘⢀⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠀⢿⠀⠀⢸⣿⠋", primary)),
+            Line::from(Span::styled("⢀⠀⠀⠀⠀⠀⡀⠀⠀⠀⢀⣿⣷⣾⣷⣄⣿⣿⣿⡀⠈⣿⡟⢿⡿⢿⣿⣿⣷⣄⢸⣿⣿⣿⣿⣿⠿⣿⣿⣿⡇⠀⢀⣼⣿⣿⣿⣿⣿⡿⠋⠀⠀⠀⠹⡆⢸⠀⢠⣿⠃", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⣷⠀⠀⢰⡟⠋⠉⠉⠉⠉⠉⠛⠛⠃⠀⢹⣷⠈⢧⠘⣿⣿⣿⣿⣿⣿⡿⢻⣿⠃⣼⣿⣿⣿⡇⢰⣿⣿⣿⣿⣿⣿⠋⠀⠀⠀⠀⠀⠀⢷⡀⠀⣾⡇⢀⣾", primary)),
             Line::from(vec![
-                "⠀⠀⠀⠀⠀⢀⣿⠀⡄⠀⠀⠀".style(primary), "⢀⣀⠀⢴⡾⠃⠀⠃".style(secondary), " ⠀⠻⠆⠘⣶⣿⣿⣿⣿⣿⣿⡇⢸⡏⠀⣿⣿⣿⣿⣧⣤⣿⣿⣿⣿⠟⠁⠀⠀⠀⠀⠀⠀⠀⣸⣷⣀⣿⣇⢸⣿".style(primary)
+                Span::styled("⠀⠀⠀⠀⠀⢀⣿⠀⡄⠀⠀⠀", primary), Span::styled("⢀⣀⠀⢴⡾⠃⠀⠃", secondary), Span::styled(" ⠀⠻⠆⠘⣶⣿⣿⣿⣿⣿⣿⡇⢸⡏⠀⣿⣿⣿⣿⣧⣤⣿⣿⣿⣿⠟⠁⠀⠀⠀⠀⠀⠀⠀⣸⣷⣀⣿⣇⢸⣿", primary)
             ]),
             Line::from(vec![
-                "⠀⠀⠀⠀⠀⢸⣿⣤⣿⠀⠀⠀".style(primary), "⣀⣙⠂⠈".style(secondary), "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠻⣿⠟⣸⣿⠏⣿⡇⠈⢷⡀⢻⣿⣿⣿⣿⣿⣿⣿⠿⠃⠀⠀⠀⠀⠀⠀⠀⠀⠀⣿⣿⣿⣿⣿⢸⡿".style(primary)
+                Span::styled("⠀⠀⠀⠀⠀⢸⣿⣤⣿⠀⠀⠀", primary), Span::styled("⣀⣙⠂⠈", secondary), Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠻⣿⠟⣸⣿⠏⣿⡇⠈⢷⡀⢻⣿⣿⣿⣿⣿⣿⣿⠿⠃⠀⠀⠀⠀⠀⠀⠀⠀⠀⣿⣿⣿⣿⣿⢸⡿", primary)
             ]),
             Line::from(vec![
-                "⠀⠀⠀⠀⠀⢦⣿⣿⣿⣆⠀⠀".style(primary), "⠈⠙⠓⠀".style(secondary), "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⠋⢠⣿⣿⣄⠀⠑⠠⠭⣿⣿⡿⠿⠛⠁⠀⠀⠐⠀⠀⠀⠀⠀⠀⠀⣸⣿⠇⣼⣿⣿⢸⠃".style(primary)
+                Span::styled("⠀⠀⠀⠀⠀⢦⣿⣿⣿⣆⠀⠀", primary), Span::styled("⠈⠙⠓⠀", secondary), Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⠋⢠⣿⣿⣄⠀⠑⠠⠭⣿⣿⡿⠿⠛⠁⠀⠀⠐⠀⠀⠀⠀⠀⠀⠀⣸⣿⠇⣼⣿⣿⢸⠃", primary)
             ]),
             Line::from(vec![
-                "⠀⠀⠀⠀⠐⣿⣿⣿⣿⠏⠀⠀".style(primary), "⠀⠀⣤⠀⠓⠀⠀⠀⠤⢾⡆⠀⢶⠆".style(secondary), "⠀⠴⠋⣻⣿⣿⣿⣿⣿⣶⠤⡄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣴⡿⠃⣴⣿⣿⡿".style(primary)
+                Span::styled("⠀⠀⠀⠀⠐⣿⣿⣿⣿⠏⠀⠀", primary), Span::styled("⠀⠀⣤⠀⠓⠀⠀⠀⠤⢾⡆⠀⢶⠆", secondary), Span::styled("⠀⠴⠋⣻⣿⣿⣿⣿⣿⣶⠤⡄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣴⡿⠃⣴⣿⣿⡿", primary)
             ]),
             Line::from(vec![
-                "⠀⠀⠀⠀⠀⢼⣿⣿⣿⠀⠀".style(primary), "⠸⣷⣤⣀⠀⠀⠁⠰⠄".style(secondary), "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠉⠉⣿⣿⣿⣿⠲⢄⠀⠀⠒⠤⠤⣀⣀⣀⣀⣀⣀⣤⡤⠶⠛⢁⣠⠾⢋⣿⣿⠃".style(primary)
+                Span::styled("⠀⠀⠀⠀⠀⢼⣿⣿⣿⠀⠀", primary), Span::styled("⠸⣷⣤⣀⠀⠀⠁⠰⠄", secondary), Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠉⠉⣿⣿⣿⣿⠲⢄⠀⠀⠒⠤⠤⣀⣀⣀⣀⣀⣀⣤⡤⠶⠛⢁⣠⠾⢋⣿⣿⠃", primary)
             ]),
             Line::from(vec![
-                "⠀⠀⠀⠀⠀⠀⠙⠿⣧⡀⠀".style(primary), "⢦⣤⡭⠍⠙⠛⢶⣶⣶⣶⣶⣶⣾⣿⠇⠀⢠⡆⠀".style(secondary), "⠆⠀⠈⠙⣿⣿⣧⡀⠈⠢⡀⠑⢶⣶⣤⣤⣤⣤⣤⣤⣴⣶⠾⠋⠁⢠⣾⡿⠃⠀".style(primary), "⠳⣦⡀".style(secondary)
+                Span::styled("⠀⠀⠀⠀⠀⠀⠙⠿⣧⡀⠀", primary), Span::styled("⢦⣤⡭⠍⠙⠛⢶⣶⣶⣶⣶⣶⣾⣿⠇⠀⢠⡆⠀", secondary), Span::styled("⠆⠀⠈⠙⣿⣿⣧⡀⠈⠢⡀⠑⢶⣶⣤⣤⣤⣤⣤⣤⣴⣶⠾⠋⠁⢠⣾⡿⠃⠀", primary), Span::styled("⠳⣦⡀", secondary)
             ]),
             Line::from(vec![
-                "⠀⠀⠀⠀⠀⠐⠢⠄⠈⠑⠀⠀".style(primary), "⠈⠑⠀⠀⢸⣦⣭⣭⠭⠉⠉⠉⠀⣀⠀⠻⡇⠀⠀⠀".style(secondary), "⣿⠀⣿⣿⣿⣿⣦⡀⠈⠲⣄⣈⠉⠙⠛⠛⠛⠋⠉⠀⢀⣠⡶⠟⠋".style(primary), "⡀⠀⠻⣦⡈⠙⢦⡀".style(secondary)
+                Span::styled("⠀⠀⠀⠀⠀⠐⠢⠄⠈⠑⠀⠀", primary), Span::styled("⠈⠑⠀⠀⢸⣦⣭⣭⠭⠉⠉⠉⠀⣀⠀⠻⡇⠀⠀⠀", secondary), Span::styled("⣿⠀⣿⣿⣿⣿⣦⡀⠈⠲⣄⣈⠉⠙⠛⠛⠛⠋⠉⠀⢀⣠⡶⠟⠋", primary), Span::styled("⡀⠀⠻⣦⡈⠙⢦⡀", secondary)
             ]),
             Line::from(vec![
-                "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠐⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀".style(primary), "⢠⣿⣷⡀⢹⣦⡄".style(secondary), "⠀⠁⢠⣿⠿⣿⣿⣿⣿⣦⡀⠈⠻⣿⣶⣶⣶⣶⣶⣾⡿⠋⠁⠀".style(primary), "⢴⣾⣿⣧⡀⠈⠻⣦⡀⢻⡆".style(secondary)
+                Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠐⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀", primary), Span::styled("⢠⣿⣷⡀⢹⣦⡄", secondary), Span::styled("⠀⠁⢠⣿⠿⣿⣿⣿⣿⣦⡀⠈⠻⣿⣶⣶⣶⣶⣶⣾⡿⠋⠁⠀", primary), Span::styled("⢴⣾⣿⣧⡀⠈⠻⣦⡀⢻⡆", secondary)
             ]),
             Line::from(vec![
-                "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠐⠄⠀⠀⠀⠀⠀⠀⠀".style(primary), "⢀⣤⣶⣶⣶⣿⣿⡿⠁⣸⣿⡇⠀⠀".style(secondary), "⠿⠃⣠⣿⣿⠿⠛⢻⣷⠀⠀⠈⠙⠿⣿⣿⣿⠏".style(primary), "⢀⣾⣿⣷⣄⠙⠿⡟⢁⣤⣄⣈⣡⣼⡇".style(secondary)
+                Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠐⠄⠀⠀⠀⠀⠀⠀⠀", primary), Span::styled("⢀⣤⣶⣶⣶⣿⣿⡿⠁⣸⣿⡇⠀⠀", secondary), Span::styled("⠿⠃⣠⣿⣿⠿⠛⢻⣷⠀⠀⠈⠙⠿⣿⣿⣿⠏", primary), Span::styled("⢀⣾⣿⣷⣄⠙⠿⡟⢁⣤⣄⣈⣡⣼⡇", secondary)
             ]),
             Line::from(vec![
-                "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀".style(primary), "⢠⣾⡿⠛⠛⢿⣿⠀⣤⣴⣿⣿⡇⠀".style(secondary), "⠠⠀⣼⣿⣿⠁⠀⣠⣾⠟⠀⡠⠤⠄⡀⠈⠹⡟⠀⠀".style(primary), "⠛⣿⣿⣿⣷⡀⠀⠉⠛⠿⠿⠿⠋".style(secondary)
+                Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀", primary), Span::styled("⢠⣾⡿⠛⠛⢿⣿⠀⣤⣴⣿⣿⡇⠀", secondary), Span::styled("⠠⠀⣼⣿⣿⠁⠀⣠⣾⠟⠀⡠⠤⠄⡀⠈⠹⡟⠀⠀", primary), Span::styled("⠛⣿⣿⣿⣷⡀⠀⠉⠛⠿⠿⠿⠋", secondary)
             ]),
             Line::from(vec![
-                "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀".style(primary), "⠈⠋⢠⣾⣿⣦⠈⠀⠛⠻⠿⠿⣷⡀".style(secondary), "⠀⠈⠉⠙⠁⠀⠀⠉⠁⡠⠊".style(primary), "⣠⣴⣄".style(secondary), "⠘⣦⠀⠀⠀⠀⠀⠀".style(primary), "⠙⠿⠋⣴⣦⣤⣤⣤⣴⡾⠃".style(secondary)
+                Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀", primary), Span::styled("⠈⠋⢠⣾⣿⣦⠈⠀⠛⠻⠿⠿⣷⡀", secondary), Span::styled("⠀⠈⠉⠙⠁⠀⠀⠉⠁⡠⠊", primary), Span::styled("⣠⣴⣄", secondary), Span::styled("⠘⣦⠀⠀⠀⠀⠀⠀", primary), Span::styled("⠙⠿⠋⣴⣦⣤⣤⣤⣴⡾⠃", secondary)
             ]),
             Line::from(vec![
-                "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀".style(primary), "⢀⣴⣿⣿⣿⣿⡆⢸⣿⡄⣴⠂⣤⡄⣀⠀⠀".style(secondary), "⣤⣤⣤⣤⣶⠟⠀".style(primary), "⣰⣿⣿⣿⣦".style(secondary), "⠘⢷⡄⠀⠀⠀⠀".style(primary), "⠀⠀⠀⠈⠉⠛⠛⠛⠉".style(secondary)
+                Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀", primary), Span::styled("⢀⣴⣿⣿⣿⣿⡆⢸⣿⡄⣴⠂⣤⡄⣀⠀⠀", secondary), Span::styled("⣤⣤⣤⣤⣶⠟⠀", primary), Span::styled("⣰⣿⣿⣿⣦", secondary), Span::styled("⠘⢷⡄⠀⠀⠀⠀", primary), Span::styled("⠀⠀⠀⠈⠉⠛⠛⠛⠉", secondary)
             ]),
             Line::from(vec![
-                "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀".style(primary), "⣀⣴⣿⣿⣿⣿⣿⡿⠃⠈⠉⠀⠉⠀⠙⠀⠁⠀⠀".style(secondary), "⠙⠛⠛⠛⠁⠀⠀".style(primary), "⢿⣿⣿⣿⣿⣷⣤⡀".style(secondary),
+                Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀", primary), Span::styled("⣀⣴⣿⣿⣿⣿⣿⡿⠃⠈⠉⠀⠉⠀⠙⠀⠁⠀⠀", secondary), Span::styled("⠙⠛⠛⠛⠁⠀⠀", primary), Span::styled("⢿⣿⣿⣿⣿⣷⣤⡀", secondary),
             ]),
             Line::from(vec![
-                "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀".style(primary), "⢀⣠⣴⣾⣿⣿⣿⣿⣿⡿⠋⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⢿⣿⣿⣿⣿⣿⣶⣤⣀".style(secondary),
+                Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀", primary), Span::styled("⢀⣠⣴⣾⣿⣿⣿⣿⣿⡿⠋⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⢿⣿⣿⣿⣿⣿⣶⣤⣀", secondary),
             ]),
             Line::from(vec![
-                "⠀⠀⠀⠀⠀⠀⠀⠀⠀".style(primary), "⠐⠒⠿⠿⠿⠿⠿⠿⠟⠛⠋⠁⠀⠀⠀⣷⣄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣼⠇⠀⠀⠀⠈⠙⠻⠿⢿⣿⣿⣿⣿⣶⣦⠤".style(secondary),
+                Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀", primary), Span::styled("⠐⠒⠿⠿⠿⠿⠿⠿⠟⠛⠋⠁⠀⠀⠀⣷⣄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣼⠇⠀⠀⠀⠈⠙⠻⠿⢿⣿⣿⣿⣿⣶⣦⠤", secondary),
             ]),
             Line::from(vec![
-                "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢰⣶⣾⡄⠀⠀⠀".style(primary), "⠿⣿⠗".style(secondary), "⠀⢀⣠⣤⣤⣤⣤⣤⣀⡀".style(primary), "⠐⢴⣿⠟".style(secondary), "⠀⠀⠀⢀⣿⣶⡤".style(primary)
+                Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢰⣶⣾⡄⠀⠀⠀", primary), Span::styled("⠿⣿⠗", secondary), Span::styled("⠀⢀⣠⣤⣤⣤⣤⣤⣀⡀", primary), Span::styled("⠐⢴⣿⠟", secondary), Span::styled("⠀⠀⠀⢀⣿⣶⡤", primary)
             ]),
-            Line::from("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⢿⣿⣦⣄⣀⣀⣠⣤⣶⣿⠿⠛⠛⠛⠛⠿⢿⣿⣶⣦⣄⣀⣀⣠⣴⣿⡿⠋").style(primary),
-            Line::from("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠙⠛⠛⠛⠛⢛⣉⠀⢠⣴⣶⣶⣶⣦⡀⢬⣙⠛⠿⠿⠿⠿⠛⠋").style(primary),
-            Line::from("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⠻⢿⠿⢁⣴⣿⣿⣿⣿⣿⣿⣷⡌⢿⣿⡿⠂").style(primary),
-            Line::from("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢾⣿⣿⣿⣿⣿⣿⣿⣿⣿").style(primary),
-            Line::from("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠛⠛⠛⠛⠛⠛⠛⠛⠁").style(primary),
-        ]);
+            Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⢿⣿⣦⣄⣀⣀⣠⣤⣶⣿⠿⠛⠛⠛⠛⠿⢿⣿⣶⣦⣄⣀⣀⣠⣴⣿⡿⠋", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠙⠛⠛⠛⠛⢛⣉⠀⢠⣴⣶⣶⣶⣦⡀⢬⣙⠛⠿⠿⠿⠿⠛⠋", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⠻⢿⠿⢁⣴⣿⣿⣿⣿⣿⣿⣷⡌⢿⣿⡿⠂", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢾⣿⣿⣿⣿⣿⣿⣿⣿⣿", primary)),
+            Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠛⠛⠛⠛⠛⠛⠛⠛⠁", primary)),
+        ];
         return String::new();
     }
 
