@@ -28,7 +28,7 @@ rust-version = "1.84.0"
 
 [dependencies]
 # UI and TUI interface
-ratatui = "0.21.0"
+ratatui = "0.30.0"
 crossterm = "0.26"
 unicode-width = "0.1"
 

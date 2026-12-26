@@ -14,7 +14,7 @@ pub struct Chunks {
 }
 
 impl Chunks {
-    pub fn new<B: Backend>(frame: &Frame<B>) -> Self {
+    pub fn new<B: Backend>(frame: &Frame) -> Self {
         let constraints = [
             Length(1),
             Length(1),

@@ -1,5 +1,5 @@
 use ratatui::{
-    Frame, layout::{Alignment, Rect}, style::{Color, Style}, text::{Line, Span, Text}, widgets::{Block, Borders, Paragraph, Wrap},
+    Frame, layout::{Alignment, Constraint, Rect}, style::{Color, Style}, text::{Line, Span, Text}, widgets::{Block, Borders, Paragraph, Wrap},
 };
 
 use crate::config::{get_color, BackgroundConfig};
@@ -14,13 +14,13 @@ impl BackgroundWidget {
         Self { config }
     }
 
-    pub fn render(&self, frame: &mut Frame<impl ratatui::backend::Backend>) {
+    pub fn render(&self, frame: &mut Frame) {
         if !self.config.show_background {
             return;
         }
         let block = Block::default().style(self.background_style());
 
-        let bounding_box = frame.size();
+        let bounding_box = frame.area();
         let pattern = self.create_background_pattern(bounding_box);
 
         let block = if self.config.style.show_border {
@@ -35,6 +35,12 @@ impl BackgroundWidget {
             Paragraph::new(Text::from(pattern)).alignment(Alignment::Left).block(block),
             bounding_box
         );
+        let samurai = Paragraph::new(self.create_samurai());
+        // let area = frame.render_widget(widget, frame.);
+    }
+
+    pub fn center(area: Rect, horizontal: Constraint, vertical: Constraint) -> Rect {
+        area.centered(horizontal, vertical)
     }
 
     fn create_background_pattern(&self, bounding_box: Rect) -> String {
@@ -73,10 +79,10 @@ impl BackgroundWidget {
         return pattern;
     }
 
-    fn create_samurai_picture(&self) -> String {
+    fn create_samurai(&self) -> Text<'_> {
         let primary = Style::default().fg(get_color("#E8232E"));
         let secondary = Style::default().fg(get_color("#FFFFFF"));
-        let lines: Vec<Line> = vec![
+        let lines = Text::from(vec![
             Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⠆⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡀", primary)),
             Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⠆⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡀", primary)),
             Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⣤⣤⡶⠛⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⣷", primary)),
@@ -151,8 +157,8 @@ impl BackgroundWidget {
             Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⠻⢿⠿⢁⣴⣿⣿⣿⣿⣿⣿⣷⡌⢿⣿⡿⠂", primary)),
             Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢾⣿⣿⣿⣿⣿⣿⣿⣿⣿", primary)),
             Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠛⠛⠛⠛⠛⠛⠛⠛⠁", primary)),
-        ];
-        return String::new();
+        ]);
+        return lines;
     }
 
     fn background_style(&self) -> Style {

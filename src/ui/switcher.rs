@@ -1,9 +1,9 @@
 use crossterm::event::KeyCode;
 use log::warn;
 use ratatui::{
+    Frame,
     layout::{Alignment, Rect},
     style::Style,
-    terminal::Frame,
     text::{Line, Span, Text},
     widgets::{Block, Paragraph},
 };
@@ -275,7 +275,7 @@ impl<T> SwitcherWidget<T> {
 
     pub fn render(
         &self,
-        frame: &mut Frame<impl ratatui::backend::Backend>,
+        frame: &mut Frame,
         area: Rect,
         is_focused: bool,
     ) {

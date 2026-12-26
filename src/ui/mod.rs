@@ -294,8 +294,8 @@ impl LoginForm {
         let password = self.widgets.password.clone();
 
         let draw_action = terminal.draw(|f| {
-            let layout = Chunks::new(f);
-            background_render(f, layout, background.clone(), key_menu.clone());
+            let layout = Chunks::new::<CrosstermBackend<io::Stdout>>(f);
+            background_render::<CrosstermBackend<io::Stdout>>(f, layout, background.clone(), key_menu.clone());
             // login_form_render(
             //     f,
             //     layout,
@@ -408,8 +408,8 @@ impl LoginForm {
             match request {
                 UIThreadRequest::Redraw => {
                     let draw_action = terminal.draw(|f| {
-                        let layout = Chunks::new(f);
-                        login_form_render(
+                        let layout = Chunks::new::<CrosstermBackend<io::Stdout>>(f);
+                        login_form_render::<CrosstermBackend<io::Stdout>>(
                             f,
                             layout,
                             background.clone(),
@@ -451,7 +451,7 @@ impl LoginForm {
 
 #[allow(clippy::too_many_arguments)]
 fn background_render<B: Backend>(
-    frame: &mut Frame<B>,
+    frame: &mut Frame,
     chunks: Chunks,
     background: BackgroundWidget,
     key_menu: KeyMenuWidget,
@@ -465,7 +465,7 @@ fn background_render<B: Backend>(
 
 #[allow(clippy::too_many_arguments)]
 fn login_form_render<B: Backend>(
-    frame: &mut Frame<B>,
+    frame: &mut Frame,
     chunks: Chunks,
     background: BackgroundWidget,
     key_menu: KeyMenuWidget,
@@ -500,5 +500,5 @@ fn login_form_render<B: Backend>(
         );
 
     // Display Status Message
-    StatusMessage::render(status_message, frame, chunks.status_message);
+    StatusMessage::render::<B>(status_message, frame, chunks.status_message);
 }

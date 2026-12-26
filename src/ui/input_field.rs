@@ -1,10 +1,6 @@
 use crossterm::event::{KeyCode, KeyModifiers};
 use ratatui::{
-    layout::Rect,
-    style::Style,
-    terminal::Frame,
-    text::Span,
-    widgets::{Block, Borders, Paragraph},
+    Frame, layout::Rect, style::Style, text::Span, widgets::{Block, Borders, Paragraph},
 };
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
@@ -290,7 +286,7 @@ impl InputFieldWidget {
 
     pub fn render(
         &mut self,
-        frame: &mut Frame<impl ratatui::backend::Backend>,
+        frame: &mut Frame,
         area: Rect,
         is_focused: bool,
     ) {
