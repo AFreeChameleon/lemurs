@@ -35,8 +35,9 @@ impl BackgroundWidget {
             Paragraph::new(Text::from(pattern)).alignment(Alignment::Left).block(block),
             bounding_box
         );
-        let samurai = Paragraph::new(self.create_samurai());
-        // let area = frame.render_widget(widget, frame.);
+        let samurai = Text::from(self.create_samurai());
+        let constraints = (Constraint::Length(samurai.width() as u16), Constraint::Length(samurai.height() as u16));
+        frame.render_widget(samurai, frame.area().centered(constraints.0, constraints.1));
     }
 
     pub fn center(area: Rect, horizontal: Constraint, vertical: Constraint) -> Rect {
