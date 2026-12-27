@@ -1,5 +1,5 @@
 use ratatui::{
-    Frame, layout::{Alignment, Constraint, Rect}, style::{Color, Style}, text::{Line, Span, Text}, widgets::{Block, Borders, Paragraph, Wrap},
+    Frame, layout::{Alignment, Constraint, Layout, Rect}, style::{Color, Style}, text::{Line, Span, Text}, widgets::{Block, Borders, Paragraph, Wrap},
 };
 
 use crate::config::{get_color, BackgroundConfig};
@@ -35,57 +35,23 @@ impl BackgroundWidget {
             Paragraph::new(Text::from(pattern)).alignment(Alignment::Left).block(block),
             bounding_box
         );
-        let samurai = Text::from(self.create_samurai());
+        let samurai_lines = self.create_samurai();
+        let samurai = Text::from(samurai_lines.clone());
         let constraints = (Constraint::Length(samurai.width() as u16), Constraint::Length(samurai.height() as u16));
-        frame.render_widget(samurai, frame.area().centered(constraints.0, constraints.1));
-    }
-
-    pub fn center(area: Rect, horizontal: Constraint, vertical: Constraint) -> Rect {
-        area.centered(horizontal, vertical)
-    }
-
-    fn create_background_pattern(&self, bounding_box: Rect) -> String {
-        let columns = bounding_box.width;
-        let rows = bounding_box.height;
-        let mut pattern = String::new();
-        let mut dot_counter = 2;
-        let mut colon_counter = 3;
-        let mut line_count;
-        for _ in 0..rows {
-            line_count = 0;
-            'inner: loop {
-                if line_count >= columns.into() {
-                    pattern.push('\n');
-                    dot_counter = 2;
-                    colon_counter = 3;
-                    break 'inner;
-                }
-                if dot_counter > 0 {
-                    dot_counter -= 1;
-                    pattern.push('⠤');
-                    line_count += 1;
-                    continue 'inner;
-                }
-                if dot_counter == 0 && colon_counter > 0 {
-                    colon_counter -= 1;
-                    pattern.push('⠶');
-                    line_count += 1;
-                    continue 'inner;
-                }
-                dot_counter = 2;
-                colon_counter = 3;
-            }
+        for line in samurai_lines {
+            frame.render_widget(line, frame.area().centered_horizontally(constraints.0));
         }
-    
-        return pattern;
     }
 
-    fn create_samurai(&self) -> Text<'_> {
+    fn draw_samurai_white(&self) -> Block {
+        let area = Block::area();
+    }
+
+    fn create_samurai(&self) -> Vec<Line<'_>> {
         let primary = Style::default().fg(get_color("#E8232E"));
         let secondary = Style::default().fg(get_color("#FFFFFF"));
-        let lines = Text::from(vec![
-            Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⠆⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡀", primary)),
-            Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⠆⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡀", primary)),
+        let lines = vec![
+            Line::from(Span::styled("⣠⠆⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡀", primary)),
             Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⣤⣤⡶⠛⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⣷", primary)),
             Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⣾⣿⡿⠋⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣆⠀⠀⠀⠀⠀⠀⠀⣠⣿⠏", primary)),
             Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢰⣿⣿⡿⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣿⠀⠀⠀⠀⠀⠀⣼⠟⠁", primary)),
@@ -158,8 +124,44 @@ impl BackgroundWidget {
             Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⠻⢿⠿⢁⣴⣿⣿⣿⣿⣿⣿⣷⡌⢿⣿⡿⠂", primary)),
             Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢾⣿⣿⣿⣿⣿⣿⣿⣿⣿", primary)),
             Line::from(Span::styled("⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠛⠛⠛⠛⠛⠛⠛⠛⠁", primary)),
-        ]);
+        ];
         return lines;
+    }
+
+    fn create_background_pattern(&self, bounding_box: Rect) -> String {
+        let columns = bounding_box.width;
+        let rows = bounding_box.height;
+        let mut pattern = String::new();
+        let mut dot_counter = 2;
+        let mut colon_counter = 3;
+        let mut line_count;
+        for _ in 0..rows {
+            line_count = 0;
+            'inner: loop {
+                if line_count >= columns.into() {
+                    pattern.push('\n');
+                    dot_counter = 2;
+                    colon_counter = 3;
+                    break 'inner;
+                }
+                if dot_counter > 0 {
+                    dot_counter -= 1;
+                    pattern.push('⠤');
+                    line_count += 1;
+                    continue 'inner;
+                }
+                if dot_counter == 0 && colon_counter > 0 {
+                    colon_counter -= 1;
+                    pattern.push('⠶');
+                    line_count += 1;
+                    continue 'inner;
+                }
+                dot_counter = 2;
+                colon_counter = 3;
+            }
+        }
+    
+        return pattern;
     }
 
     fn background_style(&self) -> Style {
