@@ -1,4 +1,6 @@
 use log::{error, info, warn};
+use ratatui::layout::Constraint;
+use ratatui::widgets::{Block, Paragraph};
 
 use std::io;
 use std::sync::mpsc::channel;
@@ -7,6 +9,7 @@ use std::time::Duration;
 
 use crate::config::{Config, FocusBehaviour, SwitcherVisibility};
 use crate::info_caching::{get_cached_information, set_cache};
+use crate::ui::form_popup::FormPopupWidget;
 use status_message::StatusMessage;
 
 use crossterm::cursor::MoveTo;
@@ -18,6 +21,7 @@ use crossterm::terminal::{
 use ratatui::backend::CrosstermBackend;
 use ratatui::{backend::Backend, Frame, Terminal};
 
+mod form_popup;
 mod background;
 mod chunks;
 mod input_field;
@@ -33,40 +37,6 @@ use switcher::{SwitcherItem, SwitcherWidget};
 
 use self::background::BackgroundWidget;
 
-#[derive(Clone)]
-struct LoginFormInputMode(Arc<Mutex<InputMode>>);
-
-impl LoginFormInputMode {
-    fn new(mode: InputMode) -> Self {
-        Self(Arc::new(Mutex::new(mode)))
-    }
-
-    fn get_guard(&self) -> MutexGuard<'_, InputMode> {
-        let Self(mutex) = self;
-
-        match mutex.lock() {
-            Ok(guard) => guard,
-            Err(err) => {
-                error!("Lock failed. Reason: {}", err);
-                std::process::exit(1);
-            }
-        }
-    }
-
-    fn get(&self) -> InputMode {
-        *self.get_guard()
-    }
-
-    fn prev(&self, skip_switcher: bool) {
-        self.get_guard().prev(skip_switcher)
-    }
-    fn next(&self, skip_switcher: bool) {
-        self.get_guard().next(skip_switcher)
-    }
-    fn set(&self, mode: InputMode) {
-        *self.get_guard() = mode;
-    }
-}
 
 #[derive(Clone)]
 struct LoginFormStatusMessage(Arc<Mutex<Option<StatusMessage>>>);
@@ -100,59 +70,6 @@ impl LoginFormStatusMessage {
     }
 }
 
-/// All the different modes for input
-#[derive(Clone, Copy)]
-enum InputMode {
-    /// Using the env switcher widget
-    Switcher,
-
-    /// Typing within the Username input field
-    Username,
-
-    /// Typing within the Password input field
-    Password,
-
-    /// Nothing selected
-    Normal,
-}
-
-impl InputMode {
-    /// Move to the next mode
-    fn next(&mut self, skip_switcher: bool) {
-        use InputMode::*;
-
-        *self = match self {
-            Normal => {
-                if skip_switcher {
-                    Username
-                } else {
-                    Switcher
-                }
-            }
-            Switcher => Username,
-            Username => Password,
-            Password => Password,
-        }
-    }
-
-    /// Move to the previous mode
-    fn prev(&mut self, skip_switcher: bool) {
-        use InputMode::*;
-
-        *self = match self {
-            Normal => Normal,
-            Switcher => Normal,
-            Username => {
-                if skip_switcher {
-                    Normal
-                } else {
-                    Switcher
-                }
-            }
-            Password => Username,
-        }
-    }
-}
 
 enum UIThreadRequest {
     Redraw,
@@ -165,42 +82,10 @@ enum UIThreadRequest {
 struct Widgets {
     background: BackgroundWidget,
     key_menu: KeyMenuWidget,
-    username: Arc<Mutex<InputFieldWidget>>,
-    password: Arc<Mutex<InputFieldWidget>>,
+    form_popup: FormPopupWidget
 }
 
 impl Widgets {
-    fn username_guard(&self) -> MutexGuard<'_, InputFieldWidget> {
-        match self.username.lock() {
-            Ok(guard) => guard,
-            Err(err) => {
-                error!("Lock failed. Reason: {}", err);
-                std::process::exit(1);
-            }
-        }
-    }
-    fn password_guard(&self) -> MutexGuard<'_, InputFieldWidget> {
-        match self.password.lock() {
-            Ok(guard) => guard,
-            Err(err) => {
-                error!("Lock failed. Reason: {}", err);
-                std::process::exit(1);
-            }
-        }
-    }
-
-    fn get_username(&self) -> String {
-        self.username_guard().get_content()
-    }
-    fn set_username(&self, content: &str) {
-        self.username_guard().set_content(content)
-    }
-    fn get_password(&self) -> String {
-        self.password_guard().get_content()
-    }
-    fn clear_password(&self) {
-        self.password_guard().clear()
-    }
 }
 
 /// App holds the state of the application
@@ -216,25 +101,6 @@ pub struct LoginForm {
 }
 
 impl LoginForm {
-    fn load_cache(&self) {
-        let env_remember = self.config.environment_switcher.remember;
-        let username_remember = self.config.username_field.remember;
-
-        let cached = get_cached_information(&self.config);
-
-        if username_remember {
-            if let Some(username) = cached.username() {
-                info!("Loading username '{}' from cache", username);
-                self.widgets.set_username(username);
-            }
-        }
-        if env_remember {
-            if let Some(env) = cached.environment() {
-                info!("Loading environment '{}' from cache", env);
-            }
-        }
-    }
-
     pub fn new(config: Config, preview: bool) -> LoginForm {
         LoginForm {
             preview,
@@ -245,67 +111,30 @@ impl LoginForm {
                     config.environment_switcher.clone(),
                     config.system_shell.clone(),
                 ),
-                username: Arc::new(Mutex::new(InputFieldWidget::new(
-                    InputFieldDisplayType::Echo,
-                    config.username_field.style.clone(),
-                    String::default(),
-                ))),
-                password: Arc::new(Mutex::new(InputFieldWidget::new(
-                    InputFieldDisplayType::Replace(
-                        config
-                            .password_field
-                            .content_replacement_character
-                            .to_string(),
-                    ),
-                    config.password_field.style.clone(),
-                    String::default(),
-                ))),
+                form_popup: FormPopupWidget::new(config.clone()),
             },
             config,
         }
     }
 
     pub fn run(self, terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> io::Result<()> {
-        self.load_cache();
-        let input_mode = LoginFormInputMode::new(match self.config.focus_behaviour {
-            FocusBehaviour::FirstNonCached => match (
-                self.config.username_field.remember && !self.widgets.get_username().is_empty()
-            ) {
-                (true) => InputMode::Username,
-                _ => {
-                    if self.config.environment_switcher.switcher_visibility
-                        == SwitcherVisibility::Visible
-                    {
-                        InputMode::Switcher
-                    } else {
-                        InputMode::Username
-                    }
-                }
-            },
-            FocusBehaviour::NoFocus => InputMode::Normal,
-            FocusBehaviour::Environment => InputMode::Switcher,
-            FocusBehaviour::Username => InputMode::Username,
-            FocusBehaviour::Password => InputMode::Password,
-        });
+        self.widgets.form_popup.load_input_mode();
+
         let status_message = LoginFormStatusMessage::new();
         let background = self.widgets.background.clone();
         let key_menu = self.widgets.key_menu.clone();
-        let username = self.widgets.username.clone();
-        let password = self.widgets.password.clone();
+        let form_popup = self.widgets.form_popup.clone();
 
         let draw_action = terminal.draw(|f| {
             let layout = Chunks::new::<CrosstermBackend<io::Stdout>>(f);
-            background_render::<CrosstermBackend<io::Stdout>>(f, layout, background.clone(), key_menu.clone());
-            // login_form_render(
-            //     f,
-            //     layout,
-            //     background.clone(),
-            //     key_menu.clone(),
-            //     username.clone(),
-            //     password.clone(),
-            //     input_mode.get(),
-            //     status_message.get(),
-            // );
+            login_form_render::<CrosstermBackend<io::Stdout>>(
+                f,
+                layout,
+                background.clone(),
+                key_menu.clone(),
+                form_popup.clone(),
+                status_message.get(),
+            );
         });
 
         if let Err(err) = draw_action {
@@ -414,9 +243,7 @@ impl LoginForm {
                             layout,
                             background.clone(),
                             key_menu.clone(),
-                            username.clone(),
-                            password.clone(),
-                            input_mode.get(),
+                            form_popup.clone(),
                             status_message.get(),
                         );
                     });
@@ -456,10 +283,8 @@ fn background_render<B: Backend>(
     background: BackgroundWidget,
     key_menu: KeyMenuWidget,
 ) {
-    // log::info!("Frame y: {}\nFrame x: {}", frame.size().y, frame.size().x);
-    
     background.render(frame);
-    // key_menu.render(frame, chunks.key_menu);
+    key_menu.render(frame, chunks.key_menu);
 }
 
 
@@ -469,35 +294,34 @@ fn login_form_render<B: Backend>(
     chunks: Chunks,
     background: BackgroundWidget,
     key_menu: KeyMenuWidget,
-    username: Arc<Mutex<InputFieldWidget>>,
-    password: Arc<Mutex<InputFieldWidget>>,
-    input_mode: InputMode,
+    form_popup: FormPopupWidget,
     status_message: Option<StatusMessage>,
 ) {
     background.render(frame);
     key_menu.render(frame, chunks.key_menu);
-    username
-        .lock()
-        .unwrap_or_else(|err| {
-            error!("Failed to lock username. Reason: {}", err);
-            std::process::exit(1);
-        })
-        .render(
-            frame,
-            chunks.username_field,
-            matches!(input_mode, InputMode::Username),
-        );
-    password
-        .lock()
-        .unwrap_or_else(|err| {
-            error!("Failed to lock password. Reason: {}", err);
-            std::process::exit(1);
-        })
-        .render(
-            frame,
-            chunks.password_field,
-            matches!(input_mode, InputMode::Password),
-        );
+    form_popup.render(frame, &chunks);
+    // username
+    //     .lock()
+    //     .unwrap_or_else(|err| {
+    //         error!("Failed to lock username. Reason: {}", err);
+    //         std::process::exit(1);
+    //     })
+    //     .render(
+    //         frame,
+    //         chunks.username_field,
+    //         matches!(input_mode, InputMode::Username),
+    //     );
+    // password
+    //     .lock()
+    //     .unwrap_or_else(|err| {
+    //         error!("Failed to lock password. Reason: {}", err);
+    //         std::process::exit(1);
+    //     })
+    //     .render(
+    //         frame,
+    //         chunks.password_field,
+    //         matches!(input_mode, InputMode::Password),
+    //     );
 
     // Display Status Message
     StatusMessage::render::<B>(status_message, frame, chunks.status_message);

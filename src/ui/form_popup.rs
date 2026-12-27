@@ -1,0 +1,234 @@
+use log::{error, info};
+use std::sync::{Arc, Mutex, MutexGuard};
+use super::chunks::Chunks;
+
+use crate::config::{Config, FocusBehaviour, SwitcherVisibility};
+use crate::info_caching::{get_cached_information, set_cache};
+use ratatui::{
+    Frame, buffer::Buffer, layout::{Alignment, Constraint, Layout, Rect}, style::{Color, Style}, text::{Line, Span, Text}, widgets::{Block, Borders, Paragraph, Wrap},
+};
+
+use crate::ui::input_field::{InputFieldDisplayType, InputFieldWidget};
+
+/// All the different modes for input
+#[derive(Clone, Copy)]
+enum InputMode {
+    /// Using the env switcher widget
+    Switcher,
+
+    /// Typing within the Username input field
+    Username,
+
+    /// Typing within the Password input field
+    Password,
+
+    /// Nothing selected
+    Normal,
+}
+
+impl InputMode {
+    /// Move to the next mode
+    fn next(&mut self, skip_switcher: bool) {
+        use InputMode::*;
+
+        *self = match self {
+            Normal => {
+                if skip_switcher {
+                    Username
+                } else {
+                    Switcher
+                }
+            }
+            Switcher => Username,
+            Username => Password,
+            Password => Password,
+        }
+    }
+
+    /// Move to the previous mode
+    fn prev(&mut self, skip_switcher: bool) {
+        use InputMode::*;
+
+        *self = match self {
+            Normal => Normal,
+            Switcher => Normal,
+            Username => {
+                if skip_switcher {
+                    Normal
+                } else {
+                    Switcher
+                }
+            }
+            Password => Username,
+        }
+    }
+}
+
+#[derive(Clone)]
+struct LoginFormInputMode(Arc<Mutex<InputMode>>);
+
+impl LoginFormInputMode {
+    fn new(mode: InputMode) -> Self {
+        Self(Arc::new(Mutex::new(mode)))
+    }
+
+    fn get_guard(&self) -> MutexGuard<'_, InputMode> {
+        let Self(mutex) = self;
+
+        match mutex.lock() {
+            Ok(guard) => guard,
+            Err(err) => {
+                error!("Lock failed. Reason: {}", err);
+                std::process::exit(1);
+            }
+        }
+    }
+
+    fn get(&self) -> InputMode {
+        *self.get_guard()
+    }
+
+    fn prev(&self, skip_switcher: bool) {
+        self.get_guard().prev(skip_switcher)
+    }
+    fn next(&self, skip_switcher: bool) {
+        self.get_guard().next(skip_switcher)
+    }
+    fn set(&self, mode: InputMode) {
+        *self.get_guard() = mode;
+    }
+}
+
+#[derive(Clone)]
+pub struct FormPopupWidget {
+    username: Arc<Mutex<InputFieldWidget>>,
+    password: Arc<Mutex<InputFieldWidget>>,
+    input_mode: Option<LoginFormInputMode>,
+    config: Config
+}
+
+impl FormPopupWidget {
+    pub fn new(config: Config) -> Self {
+        Self {
+            config: config.clone(),
+            username: Arc::new(Mutex::new(InputFieldWidget::new(
+                InputFieldDisplayType::Echo,
+                config.username_field.style.clone(),
+                String::default(),
+            ))),
+            password: Arc::new(Mutex::new(InputFieldWidget::new(
+                InputFieldDisplayType::Replace(
+                    config
+                        .password_field
+                        .content_replacement_character
+                        .to_string(),
+                ),
+                config.password_field.style.clone(),
+                String::default(),
+            ))),
+            input_mode: None
+        }
+    }
+
+    pub fn load_input_mode(&mut self) {
+        self.input_mode = Some(LoginFormInputMode::new(match self.config.focus_behaviour {
+            FocusBehaviour::FirstNonCached => match (
+                self.config.username_field.remember && !self.get_username().is_empty()
+            ) {
+                (true) => InputMode::Username,
+                _ => {
+                    if self.config.environment_switcher.switcher_visibility
+                        == SwitcherVisibility::Visible
+                    {
+                        InputMode::Switcher
+                    } else {
+                        InputMode::Username
+                    }
+                }
+            },
+            FocusBehaviour::NoFocus => InputMode::Normal,
+            FocusBehaviour::Environment => InputMode::Switcher,
+            FocusBehaviour::Username => InputMode::Username,
+            FocusBehaviour::Password => InputMode::Password,
+        }));
+    }
+
+    pub fn render(&self, frame: &mut Frame, chunks: &Chunks) {
+        if self.input_mode.is_none() {
+            error!("load_input_mode has not been ran yet.");
+        }
+        self.username
+            .lock()
+            .unwrap_or_else(|err| {
+                error!("Failed to lock username. Reason: {}", err);
+                std::process::exit(1);
+            })
+            .render(
+                frame,
+                chunks.username_field,
+                matches!(self.input_mode.unwrap(), InputMode::Username),
+            );
+        self.password
+            .lock()
+            .unwrap_or_else(|err| {
+                error!("Failed to lock password. Reason: {}", err);
+                std::process::exit(1);
+            })
+            .render(
+                frame,
+                chunks.password_field,
+                matches!(self.input_mode.get(), InputMode::Password),
+            );
+    }
+
+    fn username_guard(&self) -> MutexGuard<'_, InputFieldWidget> {
+        match self.username.lock() {
+            Ok(guard) => guard,
+            Err(err) => {
+                error!("Lock failed. Reason: {}", err);
+                std::process::exit(1);
+            }
+        }
+    }
+    fn password_guard(&self) -> MutexGuard<'_, InputFieldWidget> {
+        match self.password.lock() {
+            Ok(guard) => guard,
+            Err(err) => {
+                error!("Lock failed. Reason: {}", err);
+                std::process::exit(1);
+            }
+        }
+    }
+
+    pub fn get_username(&self) -> String {
+        self.username_guard().get_content()
+    }
+    pub fn set_username(&self, content: &str) {
+        self.username_guard().set_content(content)
+    }
+    pub fn get_password(&self) -> String {
+        self.password_guard().get_content()
+    }
+    pub fn clear_password(&self) {
+        self.password_guard().clear()
+    }
+
+    fn load_cache(&self) {
+        let env_remember = self.config.environment_switcher.remember;
+        let username_remember = self.config.username_field.remember;
+
+        let cached = get_cached_information(&self.config);
+
+        if username_remember {
+            if let Some(username) = cached.username() {
+                info!("Loading username '{}' from cache", username);
+                self.set_username(username);
+            }
+        }
+        if env_remember {
+            if let Some(env) = cached.environment() {
+                info!("Loading environment '{}' from cache", env);
+            }
+        }
+    }
+}
