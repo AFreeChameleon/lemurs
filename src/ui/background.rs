@@ -32,20 +32,11 @@ impl BackgroundWidget {
         };
 
         frame.render_widget(
-            Paragraph::new(Text::from(pattern)).alignment(Alignment::Left).block(block),
+            Paragraph::new(Text::from(pattern)).style(self.background_pattern_style()).alignment(Alignment::Left).block(block),
             bounding_box
         );
         let samurai_lines = self.create_samurai();
         self.draw_center(frame.buffer_mut(), &samurai_lines);
-        // let samurai = Text::from(samurai_lines.clone());
-        // let center_x = (frame.area().x / 2) - (samurai.width() as u16 / 2);
-        // let center_y = (frame.area().y / 2) - (samurai.height() as u16 / 2);
-        // self.draw_lines(frame, &samurai_lines, center_x, center_y);
-        // let samurai = Text::from(samurai_lines.clone());
-        // let constraints = (Constraint::Length(samurai.width() as u16), Constraint::Length(samurai.height() as u16));
-        // for line in samurai_lines {
-        //     frame.render_widget(line, frame.area().centered_horizontally(constraints.0));
-        // }
     }
 
     fn draw_center(&self, buffer: &mut Buffer, lines: &Vec<Line<'_>>) {
@@ -63,7 +54,11 @@ impl BackgroundWidget {
                 let content = &span.content;
                 for (_, char) in content.chars().into_iter().enumerate() {
                     if char != ' ' {
-                        buffer.set_string(cursor.0, cursor.1, char.to_string(), style);
+                        if char == '.' {
+                            buffer.set_string(cursor.0, cursor.1, " ", style);
+                        } else {
+                            buffer.set_string(cursor.0, cursor.1, char.to_string(), style);
+                        }
                     }
                     cursor.0 += 1;
                 }
@@ -72,34 +67,6 @@ impl BackgroundWidget {
             cursor.1 += 1;
         }
         // buffer.set_string(x, y, string, style);
-    }
-
-    fn draw_lines(&self, frame: &mut Frame, lines: &Vec<Line<'_>>, x: u16, y: u16) {
-        let area = frame.area();
-        let buf = frame.buffer_mut();
-
-        for (dy, line) in lines.iter().enumerate() {
-            let cy = y + dy as u16;
-            if cy >= area.height {
-                break;
-            }
-
-            let mut dx = 0u16;
-            for span in &line.spans {
-                // Merge the Line's style with the Span's style
-                let style = line.style.patch(span.style);
-
-                for ch in span.content.chars() {
-                    if ch != ' ' {
-                        let cx = x + dx;
-                        if cx < area.width {
-                            buf[(cx, cy)].set_char(ch).set_style(style);
-                        }
-                    }
-                    dx += 1;
-                }
-            }
-        }
     }
 
     fn create_samurai(&self) -> Vec<Line<'_>> {
@@ -120,32 +87,32 @@ impl BackgroundWidget {
             Line::from(Span::styled("         ⢀    ⠙⠂     ⢹⣿⡇   ⣸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣤⣾⣇   ⣠⣾⣿⣿⣿⡇   ⣴⣿⣿     ⣿⡀", primary)),
             Line::from(Span::styled("          ⠳⣄         ⢸⣿⣇⣰⡆⢠⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿   ⢀⣿⡿⠃     ⢹⣇", primary)),
             Line::from(Span::styled("⢀          ⠙⣷⣄       ⠸⣿⣿⣿⣡⣿⣿⣿⣿⣿⣿⣿⣿⣿⡟⠹⣿⣿⡿⠟⠁⢹⣿⣿⣿⣿⣿⢻⣿⣿⣿⣿   ⡜⠋  ⣰    ⠈⡿", primary)),
-            Line::from(Span::styled("⠈⢦  ⠈⠆      ⢹⣿⡆    ⣸⡄ ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠟⠁ ⡿⠋ ⣠⣄⢸⣿⣿⣿⣿⠏ ⢹⣿⣿⣿⣇ ⣼    ⣿⣇    ⠁", primary)),
-            Line::from(Span::styled("  ⠳  ⠘⣦⡀⢳⣦⡄ ⠈⣿⣿  ⠘⣄⢹⣿⡄⠘⣿⣿⣿⠻⣿⣿⠿⣿⣿⠏ ⣠⣾ ⠁⢠⣾⣿⣿⠈⣿⣿⣿⣟⢀⣀⡀⢻⣿⣿⣏ ⢿⣆ ⢄⡀⣻⣿⡄", primary)),
-            Line::from(Span::styled("      ⢹⣿⣿⣏⠙  ⠘⣿   ⠸⣿⣿⣿⣶⣼⣿⣿⡀ ⠙ ⠈⢿ ⣼⣿⣿⣧⣀⣿⣿⣿⡇⢰⡿⠿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣇⠘⣿⡀⠘⢿⣿⣿⠁", primary)),
-            Line::from(Span::styled("       ⠙⠿⠋⠁  ⢀⠘ ⣤⣤⡀⠘⢿⣿⣿⣿⣿⣿⣷⣄  ⢰⣾⣴⣿⣿⣿⣿⣿⣿⣿⣿⠁⡘⢀⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ ⢿  ⢸⣿⠋", primary)),
-            Line::from(Span::styled("⢀     ⡀   ⢀⣿⣷⣾⣷⣄⣿⣿⣿⡀⠈⣿⡟⢿⡿⢿⣿⣿⣷⣄⢸⣿⣿⣿⣿⣿⠿⣿⣿⣿⡇ ⢀⣼⣿⣿⣿⣿⣿⡿⠋   ⠹⡆⢸ ⢠⣿⠃", primary)),
-            Line::from(Span::styled("      ⣷  ⢰⡟⠋⠉⠉⠉⠉⠉⠛⠛⠃ ⢹⣷⠈⢧⠘⣿⣿⣿⣿⣿⣿⡿⢻⣿⠃⣼⣿⣿⣿⡇⢰⣿⣿⣿⣿⣿⣿⠋      ⢷⡀ ⣾⡇⢀⣾", primary)),
+            Line::from(Span::styled("⠈⢦  ⠈⠆      ⢹⣿⡆    ⣸⡄ ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠟⠁.⡿⠋.⣠⣄⢸⣿⣿⣿⣿⠏.⢹⣿⣿⣿⣇ ⣼    ⣿⣇    ⠁", primary)),
+            Line::from(Span::styled("  ⠳  ⠘⣦⡀⢳⣦⡄ ⠈⣿⣿..⠘⣄⢹⣿⡄⠘⣿⣿⣿⠻⣿⣿⠿⣿⣿⠏.⣠⣾.⠁⢠⣾⣿⣿⠈⣿⣿⣿⣟⢀⣀⡀⢻⣿⣿⣏ ⢿⣆ ⢄⡀⣻⣿⡄", primary)),
+            Line::from(Span::styled("      ⢹⣿⣿⣏⠙..⠘⣿...⠸⣿⣿⣿⣶⣼⣿⣿⡀.⠙.⠈⢿.⣼⣿⣿⣧⣀⣿⣿⣿⡇⢰⡿⠿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣇⠘⣿⡀⠘⢿⣿⣿⠁", primary)),
+            Line::from(Span::styled("       ⠙⠿⠋⠁..⢀⠘.⣤⣤⡀⠘⢿⣿⣿⣿⣿⣿⣷⣄..⢰⣾⣴⣿⣿⣿⣿⣿⣿⣿⣿⠁⡘⢀⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ ⢿  ⢸⣿⠋", primary)),
+            Line::from(Span::styled("⢀     ⡀...⢀⣿⣷⣾⣷⣄⣿⣿⣿⡀⠈⣿⡟⢿⡿⢿⣿⣿⣷⣄⢸⣿⣿⣿⣿⣿⠿⣿⣿⣿⡇.⢀⣼⣿⣿⣿⣿⣿⡿⠋...⠹⡆⢸ ⢠⣿⠃", primary)),
+            Line::from(Span::styled("      ⣷..⢰⡟⠋⠉⠉⠉⠉⠉⠛⠛⠃.⢹⣷⠈⢧⠘⣿⣿⣿⣿⣿⣿⡿⢻⣿⠃⣼⣿⣿⣿⡇⢰⣿⣿⣿⣿⣿⣿⠋......⢷⡀ ⣾⡇⢀⣾", primary)),
             Line::from(vec![
-                Span::styled("     ⢀⣿ ⡄   ", primary), Span::styled("⢀⣀ ⢴⡾⠃ ⠃", secondary), Span::styled("  ⠻⠆⠘⣶⣿⣿⣿⣿⣿⣿⡇⢸⡏ ⣿⣿⣿⣿⣧⣤⣿⣿⣿⣿⠟⠁       ⣸⣷⣀⣿⣇⢸⣿", primary)
+                Span::styled("     ⢀⣿.⡄...", primary), Span::styled("⢀⣀ ⢴⡾⠃.⠃", secondary), Span::styled("..⠻⠆⠘⣶⣿⣿⣿⣿⣿⣿⡇⢸⡏.⣿⣿⣿⣿⣧⣤⣿⣿⣿⣿⠟⠁.......⣸⣷⣀⣿⣇⢸⣿", primary)
             ]),
             Line::from(vec![
-                Span::styled("     ⢸⣿⣤⣿   ", primary), Span::styled("⣀⣙⠂⠈", secondary), Span::styled("         ⠻⣿⠟⣸⣿⠏⣿⡇⠈⢷⡀⢻⣿⣿⣿⣿⣿⣿⣿⠿⠃         ⣿⣿⣿⣿⣿⢸⡿", primary)
+                Span::styled("     ⢸⣿⣤⣿...", primary), Span::styled("⣀⣙⠂⠈", secondary), Span::styled(".........⠻⣿⠟⣸⣿⠏⣿⡇⠈⢷⡀⢻⣿⣿⣿⣿⣿⣿⣿⠿⠃.........⣿⣿⣿⣿⣿⢸⡿", primary)
             ]),
             Line::from(vec![
-                Span::styled("     ⢦⣿⣿⣿⣆  ", primary), Span::styled("⠈⠙⠓ ", secondary), Span::styled("            ⠙⠋⢠⣿⣿⣄ ⠑⠠⠭⣿⣿⡿⠿⠛⠁  ⠐       ⣸⣿⠇⣼⣿⣿⢸⠃", primary)
+                Span::styled("     ⢦⣿⣿⣿⣆..", primary), Span::styled("⠈⠙⠓.", secondary), Span::styled("............⠙⠋⢠⣿⣿⣄.⠑⠠⠭⣿⣿⡿⠿⠛⠁..⠐.......⣸⣿⠇⣼⣿⣿⢸⠃", primary)
             ]),
             Line::from(vec![
-                Span::styled("    ⠐⣿⣿⣿⣿⠏  ", primary), Span::styled("  ⣤ ⠓   ⠤⢾⡆ ⢶⠆", secondary), Span::styled(" ⠴⠋⣻⣿⣿⣿⣿⣿⣶⠤⡄              ⢀⣴⡿⠃⣴⣿⣿⡿", primary)
+                Span::styled("    ⠐⣿⣿⣿⣿⠏..", primary), Span::styled("..⣤.⠓...⠤⢾⡆.⢶⠆", secondary), Span::styled(".⠴⠋⣻⣿⣿⣿⣿⣿⣶⠤⡄..............⢀⣴⡿⠃⣴⣿⣿⡿", primary)
             ]),
             Line::from(vec![
-                Span::styled("     ⢼⣿⣿⣿  ", primary), Span::styled("⠸⣷⣤⣀  ⠁⠰⠄", secondary), Span::styled("         ⠉⠉⠉⣿⣿⣿⣿⠲⢄  ⠒⠤⠤⣀⣀⣀⣀⣀⣀⣤⡤⠶⠛⢁⣠⠾⢋⣿⣿⠃", primary)
+                Span::styled("     ⢼⣿⣿⣿..", primary), Span::styled("⠸⣷⣤⣀..⠁⠰⠄", secondary), Span::styled(".........⠉⠉⠉⣿⣿⣿⣿⠲⢄..⠒⠤⠤⣀⣀⣀⣀⣀⣀⣤⡤⠶⠛⢁⣠⠾⢋⣿⣿⠃", primary)
             ]),
             Line::from(vec![
-                Span::styled("      ⠙⠿⣧⡀ ", primary), Span::styled("⢦⣤⡭⠍⠙⠛⢶⣶⣶⣶⣶⣶⣾⣿⠇ ⢠⡆ ", secondary), Span::styled("⠆ ⠈⠙⣿⣿⣧⡀⠈⠢⡀⠑⢶⣶⣤⣤⣤⣤⣤⣤⣴⣶⠾⠋⠁⢠⣾⡿⠃ ", primary), Span::styled("⠳⣦⡀", secondary)
+                Span::styled("      ⠙⠿⣧⡀.", primary), Span::styled("⢦⣤⡭⠍⠙⠛⢶⣶⣶⣶⣶⣶⣾⣿⠇.⢠⡆.", secondary), Span::styled("⠆.⠈⠙⣿⣿⣧⡀⠈⠢⡀⠑⢶⣶⣤⣤⣤⣤⣤⣤⣴⣶⠾⠋⠁⢠⣾⡿⠃.", primary), Span::styled("⠳⣦⡀", secondary)
             ]),
             Line::from(vec![
-                Span::styled("     ⠐⠢⠄⠈⠑  ", primary), Span::styled("⠈⠑  ⢸⣦⣭⣭⠭⠉⠉⠉ ⣀ ⠻⡇   ", secondary), Span::styled("⣿ ⣿⣿⣿⣿⣦⡀⠈⠲⣄⣈⠉⠙⠛⠛⠛⠋⠉ ⢀⣠⡶⠟⠋", primary), Span::styled("⡀ ⠻⣦⡈⠙⢦⡀", secondary)
+                Span::styled("     ⠐⠢⠄⠈⠑..", primary), Span::styled("⠈⠑..⢸⣦⣭⣭⠭⠉⠉⠉.⣀.⠻⡇...", secondary), Span::styled("⣿.⣿⣿⣿⣿⣦⡀⠈⠲⣄⣈⠉⠙⠛⠛⠛⠋⠉.⢀⣠⡶⠟⠋", primary), Span::styled("⡀.⠻⣦⡈⠙⢦⡀", secondary)
             ]),
             Line::from(vec![
                 Span::styled("            ⠐           ", primary), Span::styled("⢠⣿⣷⡀⢹⣦⡄", secondary), Span::styled(" ⠁⢠⣿⠿⣿⣿⣿⣿⣦⡀⠈⠻⣿⣶⣶⣶⣶⣶⣾⡿⠋⠁ ", primary), Span::styled("⢴⣾⣿⣧⡀⠈⠻⣦⡀⢻⡆", secondary)
@@ -221,6 +188,10 @@ impl BackgroundWidget {
 
     fn background_style(&self) -> Style {
         Style::default().bg(get_color(&self.config.style.color))
+    }
+    fn background_pattern_style(&self) -> Style {
+        // Style::default().fg(get_color("#2A110C"))
+        Style::default().fg(get_color("#FFFFFF"))
     }
     fn border_style(&self) -> Style {
         Style::default().fg(get_color(&self.config.style.border_color))
