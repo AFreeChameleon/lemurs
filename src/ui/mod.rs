@@ -32,6 +32,7 @@ mod switcher;
 use chunks::Chunks;
 use input_field::{InputFieldDisplayType, InputFieldWidget};
 use key_menu::KeyMenuWidget;
+use form_popup::InputMode;
 use status_message::{ErrorStatusMessage, InfoStatusMessage};
 use switcher::{SwitcherItem, SwitcherWidget};
 
@@ -118,12 +119,11 @@ impl LoginForm {
     }
 
     pub fn run(self, terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> io::Result<()> {
-        self.widgets.form_popup.load_input_mode();
-
         let status_message = LoginFormStatusMessage::new();
         let background = self.widgets.background.clone();
         let key_menu = self.widgets.key_menu.clone();
-        let form_popup = self.widgets.form_popup.clone();
+        let mut form_popup = self.widgets.form_popup.clone();
+        form_popup.load_input_mode();
 
         let draw_action = terminal.draw(|f| {
             let layout = Chunks::new::<CrosstermBackend<io::Stdout>>(f);
@@ -142,12 +142,12 @@ impl LoginForm {
             std::process::exit(1);
         }
 
-        let event_input_mode = input_mode.clone();
         let event_status_message = status_message.clone();
+        let mut form_popup_clone = form_popup.clone();
 
         let (req_send_channel, req_recv_channel) = channel();
         std::thread::spawn(move || {
-            let input_mode = event_input_mode;
+            // let input_mode = event_input_mode;
             let status_message = event_status_message;
 
             let send_ui_request = |request: UIThreadRequest| match req_send_channel.send(request) {
@@ -157,7 +157,7 @@ impl LoginForm {
 
             loop {
                 if let Ok(Event::Key(key)) = event::read() {
-                    match (key.code, input_mode.get(), key.modifiers) {
+                    match (key.code, form_popup_clone.get_input_mode(), key.modifiers) {
                         (KeyCode::Enter, InputMode::Password, _) => {
                             if self.preview {
                                 // This is only for demonstration purposes
@@ -177,12 +177,12 @@ impl LoginForm {
                         (KeyCode::Up | KeyCode::BackTab, _, _)
                         | (KeyCode::Tab, _, KeyModifiers::ALT | KeyModifiers::SHIFT)
                         | (KeyCode::Char('p'), _, KeyModifiers::CONTROL) => {
-                            input_mode.prev(false);
+                            form_popup_clone.prev_input_mode(false);
                         }
 
                         (KeyCode::Enter | KeyCode::Down | KeyCode::Tab, _, _)
                         | (KeyCode::Char('n'), _, KeyModifiers::CONTROL) => {
-                            input_mode.next(false);
+                            form_popup_clone.next_input_mode(false);
                         }
 
                         // Esc is the overall key to get out of your input mode
@@ -194,14 +194,14 @@ impl LoginForm {
                         }
 
                         (KeyCode::Esc, _, _) => {
-                            input_mode.set(InputMode::Normal);
+                            form_popup_clone.set_input_mode(InputMode::Normal);
                         }
 
                         (KeyCode::F(_), _, _) => {
                             self.widgets.key_menu.key_press(key.code);
 
-                            if matches!(input_mode.get(), InputMode::Switcher) {
-                                input_mode.next(true);
+                            if matches!(form_popup_clone.get_input_mode(), InputMode::Switcher) {
+                                form_popup_clone.next_input_mode(true);
                             }
                         }
 
@@ -210,10 +210,10 @@ impl LoginForm {
                         (k, mode, modifiers) => {
                             let status_message_opt = match mode {
                                 InputMode::Username => {
-                                    self.widgets.username_guard().key_press(k, modifiers)
+                                    self.widgets.form_popup.username_guard().key_press(k, modifiers)
                                 }
                                 InputMode::Password => {
-                                    self.widgets.password_guard().key_press(k, modifiers)
+                                    self.widgets.form_popup.password_guard().key_press(k, modifiers)
                                 }
                                 _ => None,
                             };

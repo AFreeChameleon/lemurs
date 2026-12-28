@@ -12,7 +12,7 @@ use crate::ui::input_field::{InputFieldDisplayType, InputFieldWidget};
 
 /// All the different modes for input
 #[derive(Clone, Copy)]
-enum InputMode {
+pub enum InputMode {
     /// Using the env switcher widget
     Switcher,
 
@@ -88,7 +88,7 @@ impl LoginFormInputMode {
         *self.get_guard()
     }
 
-    fn prev(&self, skip_switcher: bool) {
+    pub fn prev(&self, skip_switcher: bool) {
         self.get_guard().prev(skip_switcher)
     }
     fn next(&self, skip_switcher: bool) {
@@ -101,9 +101,9 @@ impl LoginFormInputMode {
 
 #[derive(Clone)]
 pub struct FormPopupWidget {
-    username: Arc<Mutex<InputFieldWidget>>,
-    password: Arc<Mutex<InputFieldWidget>>,
-    input_mode: Option<LoginFormInputMode>,
+    pub username: Arc<Mutex<InputFieldWidget>>,
+    pub password: Arc<Mutex<InputFieldWidget>>,
+    pub input_mode: Option<LoginFormInputMode>,
     config: Config
 }
 
@@ -166,7 +166,7 @@ impl FormPopupWidget {
             .render(
                 frame,
                 chunks.username_field,
-                matches!(self.input_mode.unwrap(), InputMode::Username),
+                matches!(self.input_mode.as_ref().unwrap().get(), InputMode::Username),
             );
         self.password
             .lock()
@@ -177,11 +177,11 @@ impl FormPopupWidget {
             .render(
                 frame,
                 chunks.password_field,
-                matches!(self.input_mode.get(), InputMode::Password),
+                matches!(self.input_mode.as_ref().unwrap().get(), InputMode::Password),
             );
     }
 
-    fn username_guard(&self) -> MutexGuard<'_, InputFieldWidget> {
+    pub fn username_guard(&self) -> MutexGuard<'_, InputFieldWidget> {
         match self.username.lock() {
             Ok(guard) => guard,
             Err(err) => {
@@ -190,7 +190,7 @@ impl FormPopupWidget {
             }
         }
     }
-    fn password_guard(&self) -> MutexGuard<'_, InputFieldWidget> {
+    pub fn password_guard(&self) -> MutexGuard<'_, InputFieldWidget> {
         match self.password.lock() {
             Ok(guard) => guard,
             Err(err) => {
@@ -211,6 +211,33 @@ impl FormPopupWidget {
     }
     pub fn clear_password(&self) {
         self.password_guard().clear()
+    }
+    pub fn get_input_mode(&self) -> InputMode {
+        self.input_mode.as_ref().unwrap().get()
+    }
+
+    pub fn set_input_mode(&mut self, mode: InputMode) {
+        if self.input_mode.is_none() {
+            error!("Input mode hasn't been set yet");
+            std::process::exit(1);
+        }
+        self.input_mode.as_mut().unwrap().set(mode);
+    }
+
+    pub fn prev_input_mode(&mut self, skip_switcher: bool) {
+        if self.input_mode.is_none() {
+            error!("Input mode hasn't been set yet");
+            std::process::exit(1);
+        }
+        self.input_mode.as_mut().unwrap().prev(skip_switcher);
+    }
+
+    pub fn next_input_mode(&mut self, skip_switcher: bool) {
+        if self.input_mode.is_none() {
+            error!("Input mode hasn't been set yet");
+            std::process::exit(1);
+        }
+        self.input_mode.as_mut().unwrap().next(skip_switcher);
     }
 
     fn load_cache(&self) {
