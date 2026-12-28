@@ -180,11 +180,11 @@ impl FormPopupWidget {
             Constraint::Length(2),
             Constraint::Length(3),
             Constraint::Length(3),
-            Constraint::Length(1),
         ]).spacing(1);
-        let [_, username_area, password_area, log_area] = area.layout(&controls_layout);
+        let [_, mut username_area, mut password_area] = area.layout(&controls_layout);
 
-        frame.render_widget(Line::from(format!("{}", username_area.x)), log_area);
+        self.add_x_padding(&mut username_area, 4);
+        self.add_x_padding(&mut password_area, 4);
 
         self.username
             .lock()
@@ -208,6 +208,11 @@ impl FormPopupWidget {
                 password_area,
                 matches!(self.input_mode.as_ref().unwrap().get(), InputMode::Password),
             );
+    }
+
+    fn add_x_padding(&self, area: &mut Rect, x_padding: u16) {
+        area.x += x_padding;
+        area.width -= x_padding * 2;
     }
 
     pub fn username_guard(&self) -> MutexGuard<'_, InputFieldWidget> {
