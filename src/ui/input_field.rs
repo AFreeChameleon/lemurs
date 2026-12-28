@@ -302,7 +302,7 @@ impl InputFieldWidget {
         if is_focused {
             let Rect { x, y, .. } = inner;
             let cursor_offset = get_byte_offset_of_char_offset(&show_string, self.cursor.into());
-            frame.set_cursor(x + show_string[..cursor_offset].width() as u16, y);
+            frame.set_cursor_position((x + show_string[..cursor_offset].width() as u16, y));
         }
 
         let widget = Paragraph::new(show_string)

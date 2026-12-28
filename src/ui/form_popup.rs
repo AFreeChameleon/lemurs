@@ -1,8 +1,10 @@
 use log::{error, info};
+use ratatui::layout::Direction;
+use ratatui::widgets::Clear;
 use std::sync::{Arc, Mutex, MutexGuard};
 use super::chunks::Chunks;
 
-use crate::config::{Config, FocusBehaviour, SwitcherVisibility};
+use crate::config::{Config, FocusBehaviour, SwitcherVisibility, get_color};
 use crate::info_caching::{get_cached_information, set_cache};
 use ratatui::{
     Frame, buffer::Buffer, layout::{Alignment, Constraint, Layout, Rect}, style::{Color, Style}, text::{Line, Span, Text}, widgets::{Block, Borders, Paragraph, Wrap},
@@ -152,11 +154,38 @@ impl FormPopupWidget {
             FocusBehaviour::Password => InputMode::Password,
         }));
     }
-
+    
     pub fn render(&self, frame: &mut Frame, chunks: &Chunks) {
         if self.input_mode.is_none() {
             error!("load_input_mode has not been ran yet.");
         }
+        let modal_width = 60;
+        let modal_height = 30;
+        let center_x = frame.area().width / 2;
+        let center_y = frame.area().height / 2;
+        let start_x = center_x - modal_width / 2;
+        let start_y = center_y - modal_height / 2;
+
+        let block = Block::default()
+            .borders(Borders::ALL)
+            .border_style(self.primary_style())
+            .style(self.background_style());
+
+        let area = Rect::new(start_x, start_y, modal_width, modal_height);
+        // let area = Rect::new(0, 0, modal_width, modal_height);
+        frame.render_widget(Clear, area);
+        frame.render_widget(block, area);
+
+        let controls_layout = Layout::vertical([
+            Constraint::Length(2),
+            Constraint::Length(3),
+            Constraint::Length(3),
+            Constraint::Length(1),
+        ]).spacing(1);
+        let [_, username_area, password_area, log_area] = area.layout(&controls_layout);
+
+        frame.render_widget(Line::from(format!("{}", username_area.x)), log_area);
+
         self.username
             .lock()
             .unwrap_or_else(|err| {
@@ -165,7 +194,7 @@ impl FormPopupWidget {
             })
             .render(
                 frame,
-                chunks.username_field,
+                username_area,
                 matches!(self.input_mode.as_ref().unwrap().get(), InputMode::Username),
             );
         self.password
@@ -176,7 +205,7 @@ impl FormPopupWidget {
             })
             .render(
                 frame,
-                chunks.password_field,
+                password_area,
                 matches!(self.input_mode.as_ref().unwrap().get(), InputMode::Password),
             );
     }
@@ -258,4 +287,33 @@ impl FormPopupWidget {
             }
         }
     }
+
+    fn background_style(&self) -> Style {
+        Style::default().bg(get_color(&self.config.background.style.color))
+    }
+    fn primary_style(&self) -> Style {
+        Style::default().fg(get_color("#E8232E"))
+    }
+}
+
+fn centered_rect(percent_x: u16, percent_y: u16, r: Rect) -> Rect {
+    // Cut the given rectangle into three vertical pieces
+    let popup_layout = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([
+            Constraint::Percentage((100 - percent_y) / 2),
+            Constraint::Percentage(percent_y),
+            Constraint::Percentage((100 - percent_y) / 2),
+        ])
+        .split(r);
+
+    // Then cut the middle vertical piece into three width-wise pieces
+    Layout::default()
+        .direction(Direction::Horizontal)
+        .constraints([
+            Constraint::Percentage((100 - percent_x) / 2),
+            Constraint::Percentage(percent_x),
+            Constraint::Percentage((100 - percent_x) / 2),
+        ])
+        .split(popup_layout[1])[1] // Return the middle chunk
 }
