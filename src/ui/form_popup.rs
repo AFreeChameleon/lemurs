@@ -1,6 +1,7 @@
 use log::{error, info};
 use ratatui::layout::Direction;
 use ratatui::widgets::Clear;
+use std::iter::Skip;
 use std::sync::{Arc, Mutex, MutexGuard};
 use super::chunks::Chunks;
 
@@ -26,8 +27,8 @@ pub enum InputMode {
     /// Typing within the Password input field
     Password,
 
-    /// Nothing selected
-    Normal,
+    /// Modal hidden
+    Hidden
 }
 
 impl InputMode {
@@ -36,16 +37,16 @@ impl InputMode {
         use InputMode::*;
 
         *self = match self {
-            Normal => {
+            Switcher => Username,
+            Username => Password,
+            Password => Password,
+            Hidden => {
                 if skip_switcher {
                     Username
                 } else {
                     Switcher
                 }
-            }
-            Switcher => Username,
-            Username => Password,
-            Password => Password,
+            },
         }
     }
 
@@ -54,16 +55,16 @@ impl InputMode {
         use InputMode::*;
 
         *self = match self {
-            Normal => Normal,
-            Switcher => Normal,
+            Switcher => Switcher,
             Username => {
                 if skip_switcher {
-                    Normal
+                    Username
                 } else {
                     Switcher
                 }
             }
             Password => Username,
+            Hidden => Hidden,
         }
     }
 }
@@ -139,40 +140,21 @@ impl FormPopupWidget {
                 .collect(),
                 config.environment_switcher.clone(),
             ))),
-            input_mode: None
+            input_mode: Some(LoginFormInputMode::new(InputMode::Hidden))
         }
     }
 
-    pub fn load_input_mode(&mut self) {
-        self.input_mode = Some(LoginFormInputMode::new(match self.config.focus_behaviour {
-            FocusBehaviour::FirstNonCached => match
-                self.config.username_field.remember && !self.get_username().is_empty()
-            {
-                true => InputMode::Username,
-                _ => {
-                    if self.config.environment_switcher.switcher_visibility
-                        == SwitcherVisibility::Visible
-                    {
-                        InputMode::Switcher
-                    } else {
-                        InputMode::Username
-                    }
-                }
-            },
-            FocusBehaviour::NoFocus => InputMode::Normal,
-            FocusBehaviour::Environment => InputMode::Switcher,
-            FocusBehaviour::Username => InputMode::Username,
-            FocusBehaviour::Password => InputMode::Password,
-        }));
-    }
-    
     pub fn render(&self, frame: &mut Frame) {
         if self.input_mode.is_none() {
             error!("load_input_mode has not been ran yet.");
             std::process::exit(1);
         }
+        match self.get_input_mode() {
+            InputMode::Hidden => return,
+            _ => {}
+        }
         let modal_width = 60;
-        let modal_height = 30;
+        let modal_height = 18;
         let center_x = frame.area().width / 2;
         let center_y = frame.area().height / 2;
         let start_x = center_x - modal_width / 2;

@@ -100,8 +100,6 @@ pub struct LoginForm {
 
     /// The configuration for the app
     config: Config,
-
-    render_popup: bool
 }
 
 impl LoginForm {
@@ -118,7 +116,6 @@ impl LoginForm {
                 form_popup: FormPopupWidget::new(config.clone()),
             },
             config,
-            render_popup: false
         }
     }
 
@@ -126,8 +123,7 @@ impl LoginForm {
         let status_message = LoginFormStatusMessage::new();
         let background = self.widgets.background.clone();
         let key_menu = self.widgets.key_menu.clone();
-        let mut form_popup = self.widgets.form_popup.clone();
-        form_popup.load_input_mode();
+        let form_popup = self.widgets.form_popup.clone();
         form_popup.load_cache();
 
         let draw_action = terminal.draw(|f| {
@@ -138,7 +134,6 @@ impl LoginForm {
                 background.clone(),
                 key_menu.clone(),
                 form_popup.clone(),
-                self.render_popup,
                 status_message.get(),
             );
         });
@@ -168,16 +163,16 @@ impl LoginForm {
                 Err(err) => warn!("Failed to send UI request. Reason: {}", err),
             };
 
-            
+            let form_popup_for_hooks = self.widgets.form_popup.clone();
             let pre_auth = || {
-                self.widgets.form_popup.clear_password();
+                form_popup_for_hooks.clear_password();
 
                 status_message.set(InfoStatusMessage::Authenticating);
                 send_ui_request(UIThreadRequest::Redraw);
             };
             let pre_environment = || {
                 // Remember username and environment for next time
-                self.widgets.form_popup.set_cache();
+                form_popup_for_hooks.set_cache();
 
                 status_message.set(InfoStatusMessage::LoggingIn);
                 send_ui_request(UIThreadRequest::Redraw);
@@ -254,7 +249,6 @@ impl LoginForm {
                                 }
                             }
                         }
-                        (KeyCode::Char('s'), InputMode::Normal, _) => self.widgets.form_popup.set_cache(),
                         // On the TTY, it triggers the ALT key for some reason.
                         (KeyCode::Up | KeyCode::BackTab, _, _)
                         | (KeyCode::Tab, _, KeyModifiers::ALT | KeyModifiers::SHIFT)
@@ -267,16 +261,13 @@ impl LoginForm {
                             form_popup_clone.next_input_mode(switcher_hidden);
                         }
 
-                        // Esc is the overall key to get out of your input mode
-                        (KeyCode::Esc, InputMode::Normal, _) => {
-                            if self.preview {
-                                info!("Pressed escape in preview mode to exit the application");
-                                req_send_channel.send(UIThreadRequest::StopDrawing).unwrap();
-                            }
-                        }
-
                         (KeyCode::Esc, _, _) => {
-                            form_popup_clone.set_input_mode(InputMode::Normal);
+                            form_popup_clone.set_input_mode(InputMode::Hidden);
+                            // if self.config.environment_switcher.switcher_visibility == SwitcherVisibility::Hidden {
+                            //     form_popup_clone.set_input_mode(InputMode::Username);
+                            // } else {
+                            //     form_popup_clone.set_input_mode(InputMode::Switcher);
+                            // }
                         }
 
                         (KeyCode::F(_), _, _) => {
@@ -309,7 +300,10 @@ impl LoginForm {
                                 InputMode::Password => {
                                     self.widgets.form_popup.password_guard().key_press(k, modifiers)
                                 }
-                                _ => None,
+                                InputMode::Hidden => {
+                                    self.widgets.form_popup.next_input_mode(switcher_hidden);
+                                    None
+                                },
                             };
 
                             // We don't wanna clear any existing error messages
@@ -330,7 +324,6 @@ impl LoginForm {
         while let Ok(request) = req_recv_channel.recv() {
             match request {
                 UIThreadRequest::Redraw => {
-                    self.render_popup = true;
                     let draw_action = terminal.draw(|f| {
                         let layout = Chunks::new::<CrosstermBackend<io::Stdout>>(f);
                         login_form_render::<CrosstermBackend<io::Stdout>>(
@@ -339,7 +332,6 @@ impl LoginForm {
                             background.clone(),
                             key_menu.clone(),
                             form_popup.clone(),
-                            self.render_popup,
                             status_message.get(),
                         );
                     });
@@ -380,14 +372,11 @@ fn login_form_render<B: Backend>(
     background: BackgroundWidget,
     key_menu: KeyMenuWidget,
     form_popup: FormPopupWidget,
-    render_popup: bool,
     status_message: Option<StatusMessage>,
 ) {
     background.render(frame);
     key_menu.render(frame, chunks.key_menu);
-    if render_popup {
-        form_popup.render(frame);
-    }
+    form_popup.render(frame);
 
     // Display Status Message
     StatusMessage::render::<B>(status_message, frame, chunks.status_message);

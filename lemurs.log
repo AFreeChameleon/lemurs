@@ -1,12 +1,12 @@
-[2026-12-30T21:28:13Z INFO  lemurs] Main lemurs logger is running
-[2026-12-30T21:28:13Z INFO  lemurs] UI booted up
-[2026-12-30T21:28:13Z WARN  lemurs::post_login] Failed to read from the xsessions folder 'No such file or directory (os error 2)'
-[2026-12-30T21:28:13Z INFO  lemurs::post_login] Added environment 'Hyprland (uwsm-managed)' from wayland sessions
-[2026-12-30T21:28:13Z INFO  lemurs::post_login] Added environment 'Hyprland' from wayland sessions
-[2026-12-30T21:28:13Z INFO  lemurs::post_login] Added environment 'Weston' from wayland sessions
-[2026-12-30T21:28:13Z WARN  lemurs::post_login] Cannot use 'Name' in '/usr/share/wayland-sessions/gnome.desktop' because it does not contain a string. Reason: Value cannot be converted into a string, because it has a locale
-[2026-12-30T21:28:13Z INFO  lemurs::post_login] Added environment '/usr/bin/gnome-session' from wayland sessions
-[2026-12-30T21:28:13Z INFO  lemurs::info_caching] Attempting to get a cached information from '/var/cache/lemurs'
-[2026-12-30T21:28:13Z INFO  lemurs::info_caching] Read cache file and found environment 'Hyprland' and username 'bean'
-[2026-12-30T21:28:13Z INFO  lemurs::ui::form_popup] Loading username 'bean' from cache
-[2026-12-30T21:28:13Z INFO  lemurs::ui::form_popup] Loading environment 'Hyprland' from cache
+[2026-12-30T23:33:28Z INFO  lemurs] Main lemurs logger is running
+[2026-12-30T23:33:28Z INFO  lemurs] UI booted up
+[2026-12-30T23:33:28Z WARN  lemurs::post_login] Failed to read from the xsessions folder 'No such file or directory (os error 2)'
+[2026-12-30T23:33:28Z INFO  lemurs::post_login] Added environment 'Hyprland (uwsm-managed)' from wayland sessions
+[2026-12-30T23:33:28Z INFO  lemurs::post_login] Added environment 'Hyprland' from wayland sessions
+[2026-12-30T23:33:28Z INFO  lemurs::post_login] Added environment 'Weston' from wayland sessions
+[2026-12-30T23:33:28Z WARN  lemurs::post_login] Cannot use 'Name' in '/usr/share/wayland-sessions/gnome.desktop' because it does not contain a string. Reason: Value cannot be converted into a string, because it has a locale
+[2026-12-30T23:33:28Z INFO  lemurs::post_login] Added environment '/usr/bin/gnome-session' from wayland sessions
+[2026-12-30T23:33:28Z INFO  lemurs::info_caching] Attempting to get a cached information from '/var/cache/lemurs'
+[2026-12-30T23:33:28Z INFO  lemurs::info_caching] Read cache file and found environment 'Hyprland' and username 'bean'
+[2026-12-30T23:33:28Z INFO  lemurs::ui::form_popup] Loading username 'bean' from cache
+[2026-12-30T23:33:28Z INFO  lemurs::ui::form_popup] Loading environment 'Hyprland' from cache
