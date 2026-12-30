@@ -257,7 +257,7 @@ impl FormPopupWidget {
             }
         }
     }
-    fn environment_guard(&self) -> MutexGuard<'_, SwitcherWidget<PostLoginEnvironment>> {
+    pub fn environment_guard(&self) -> MutexGuard<'_, SwitcherWidget<PostLoginEnvironment>> {
         match self.environment.lock() {
             Ok(guard) => guard,
             Err(err) => {
@@ -341,7 +341,7 @@ impl FormPopupWidget {
         set_cache(selected_env.as_deref(), username.as_deref(), &self.config);
     }
 
-    fn load_cache(&self) {
+    pub fn load_cache(&self) {
         let env_remember = self.config.environment_switcher.remember;
         let username_remember = self.config.username_field.remember;
 
@@ -356,6 +356,7 @@ impl FormPopupWidget {
         if env_remember {
             if let Some(env) = cached.environment() {
                 info!("Loading environment '{}' from cache", env);
+                self.environment_try_select(env);
             }
         }
     }

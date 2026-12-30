@@ -125,6 +125,7 @@ impl LoginForm {
         let key_menu = self.widgets.key_menu.clone();
         let mut form_popup = self.widgets.form_popup.clone();
         form_popup.load_input_mode();
+        form_popup.load_cache();
 
         let draw_action = terminal.draw(|f| {
             let layout = Chunks::new::<CrosstermBackend<io::Stdout>>(f);
@@ -276,8 +277,17 @@ impl LoginForm {
 
                         (KeyCode::F(_), _, _) => {
                             self.widgets.key_menu.key_press(key.code);
+                            self.widgets.form_popup.environment_guard().key_press(key.code);
 
-                            if matches!(form_popup_clone.get_input_mode(), InputMode::Switcher) {
+                            switcher_hidden = self
+                                .widgets
+                                .form_popup
+                                .environment
+                                .lock()
+                                .expect("Failed to grab lock")
+                                .hidden();
+
+                            if matches!(form_popup_clone.get_input_mode(), InputMode::Switcher) && switcher_hidden {
                                 form_popup_clone.next_input_mode(true);
                             }
                         }
@@ -286,6 +296,9 @@ impl LoginForm {
                         // widget.
                         (k, mode, modifiers) => {
                             let status_message_opt = match mode {
+                                InputMode::Switcher => {
+                                    self.widgets.form_popup.environment_guard().key_press(k)
+                                }
                                 InputMode::Username => {
                                     self.widgets.form_popup.username_guard().key_press(k, modifiers)
                                 }
