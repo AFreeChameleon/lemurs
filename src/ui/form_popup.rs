@@ -69,7 +69,7 @@ impl InputMode {
 }
 
 #[derive(Clone)]
-struct LoginFormInputMode(Arc<Mutex<InputMode>>);
+pub struct LoginFormInputMode(Arc<Mutex<InputMode>>);
 
 impl LoginFormInputMode {
     fn new(mode: InputMode) -> Self {
@@ -145,10 +145,10 @@ impl FormPopupWidget {
 
     pub fn load_input_mode(&mut self) {
         self.input_mode = Some(LoginFormInputMode::new(match self.config.focus_behaviour {
-            FocusBehaviour::FirstNonCached => match (
+            FocusBehaviour::FirstNonCached => match
                 self.config.username_field.remember && !self.get_username().is_empty()
-            ) {
-                (true) => InputMode::Username,
+            {
+                true => InputMode::Username,
                 _ => {
                     if self.config.environment_switcher.switcher_visibility
                         == SwitcherVisibility::Visible
@@ -166,9 +166,10 @@ impl FormPopupWidget {
         }));
     }
     
-    pub fn render(&self, frame: &mut Frame, chunks: &Chunks) {
+    pub fn render(&self, frame: &mut Frame) {
         if self.input_mode.is_none() {
             error!("load_input_mode has not been ran yet.");
+            std::process::exit(1);
         }
         let modal_width = 60;
         let modal_height = 30;
@@ -183,7 +184,6 @@ impl FormPopupWidget {
             .style(self.background_style());
 
         let area = Rect::new(start_x, start_y, modal_width, modal_height);
-        // let area = Rect::new(0, 0, modal_width, modal_height);
         frame.render_widget(Clear, area);
         frame.render_widget(block, area);
 
