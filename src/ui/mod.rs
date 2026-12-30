@@ -100,6 +100,8 @@ pub struct LoginForm {
 
     /// The configuration for the app
     config: Config,
+
+    render_popup: bool
 }
 
 impl LoginForm {
@@ -116,10 +118,11 @@ impl LoginForm {
                 form_popup: FormPopupWidget::new(config.clone()),
             },
             config,
+            render_popup: false
         }
     }
 
-    pub fn run(self, terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> io::Result<()> {
+    pub fn run(mut self, terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> io::Result<()> {
         let status_message = LoginFormStatusMessage::new();
         let background = self.widgets.background.clone();
         let key_menu = self.widgets.key_menu.clone();
@@ -135,6 +138,7 @@ impl LoginForm {
                 background.clone(),
                 key_menu.clone(),
                 form_popup.clone(),
+                self.render_popup,
                 status_message.get(),
             );
         });
@@ -326,6 +330,7 @@ impl LoginForm {
         while let Ok(request) = req_recv_channel.recv() {
             match request {
                 UIThreadRequest::Redraw => {
+                    self.render_popup = true;
                     let draw_action = terminal.draw(|f| {
                         let layout = Chunks::new::<CrosstermBackend<io::Stdout>>(f);
                         login_form_render::<CrosstermBackend<io::Stdout>>(
@@ -334,6 +339,7 @@ impl LoginForm {
                             background.clone(),
                             key_menu.clone(),
                             form_popup.clone(),
+                            self.render_popup,
                             status_message.get(),
                         );
                     });
@@ -374,11 +380,14 @@ fn login_form_render<B: Backend>(
     background: BackgroundWidget,
     key_menu: KeyMenuWidget,
     form_popup: FormPopupWidget,
+    render_popup: bool,
     status_message: Option<StatusMessage>,
 ) {
     background.render(frame);
     key_menu.render(frame, chunks.key_menu);
-    form_popup.render(frame, &chunks);
+    if render_popup {
+        form_popup.render(frame, &chunks);
+    }
 
     // Display Status Message
     StatusMessage::render::<B>(status_message, frame, chunks.status_message);
