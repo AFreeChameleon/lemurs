@@ -258,46 +258,6 @@ repository. Pull requests are also welcome.
 
 ## My Configuration
 ```
-# Lemurs configuration file.
-# Contains all the customization options of lemurs.
-#
-# Note: that as of now you need to have all options in the selected
-# configuration file. Otherwise Lemurs will not work.
-#
-# Colors:
-# ---------
-# There is a list of predefined colors. These include:
-# - black
-# - white
-# - (dark) gray
-# - (light) red
-# - (light) blue
-# - (light) green
-# - (light) magenta
-# - (light) cyan
-# - (light) yellow
-# - orange
-#
-# You can also utilize custom colors with hex color codes.
-# "#87CEEB" will create a Sky Blue color.
-#
-# Note: If the color wasn't recognized, it will default to white.
-# ---------
-#
-# Modifiers:
-# ---------
-# There is a number of modifiers you can use. These can be combined by
-# delimiting them with a comma (e.g. "bold,italic"). The modifiers are:
-# - bold
-# - dim
-# - italic
-# - underlined
-# - reverse
-# - crossed out
-# - hidden
-# ---------
-#
-
 # The tty which contains lemurs. This has to be mirrored in the lemurs.service
 tty = 2
 
@@ -613,5 +573,4 @@ scripts_path = "/etc/lemurs/wayland"
 
 # The directory to use for desktop entries wayland sessions.
 wayland_sessions_path = "/usr/share/wayland-sessions"
-
 ```
