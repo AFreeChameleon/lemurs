@@ -1,14 +1,16 @@
 use log::{error, info, warn};
+use ratatui::layout::Constraint;
+use ratatui::widgets::{Block, Paragraph};
 
 use std::io;
 use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
+use crate::{Hooks, StartSessionError, start_session};
 use crate::config::{Config, FocusBehaviour, SwitcherVisibility};
 use crate::info_caching::{get_cached_information, set_cache};
-use crate::post_login::PostLoginEnvironment;
-use crate::{start_session, Hooks, StartSessionError};
+use crate::ui::form_popup::FormPopupWidget;
 use status_message::StatusMessage;
 
 use crossterm::cursor::MoveTo;
@@ -20,6 +22,7 @@ use crossterm::terminal::{
 use ratatui::backend::CrosstermBackend;
 use ratatui::{backend::Backend, Frame, Terminal};
 
+mod form_popup;
 mod background;
 mod chunks;
 mod input_field;
@@ -30,45 +33,12 @@ mod switcher;
 use chunks::Chunks;
 use input_field::{InputFieldDisplayType, InputFieldWidget};
 use key_menu::KeyMenuWidget;
+use form_popup::InputMode;
 use status_message::{ErrorStatusMessage, InfoStatusMessage};
 use switcher::{SwitcherItem, SwitcherWidget};
 
 use self::background::BackgroundWidget;
 
-#[derive(Clone)]
-struct LoginFormInputMode(Arc<Mutex<InputMode>>);
-
-impl LoginFormInputMode {
-    fn new(mode: InputMode) -> Self {
-        Self(Arc::new(Mutex::new(mode)))
-    }
-
-    fn get_guard(&self) -> MutexGuard<'_, InputMode> {
-        let Self(mutex) = self;
-
-        match mutex.lock() {
-            Ok(guard) => guard,
-            Err(err) => {
-                error!("Lock failed. Reason: {}", err);
-                std::process::exit(1);
-            }
-        }
-    }
-
-    fn get(&self) -> InputMode {
-        *self.get_guard()
-    }
-
-    fn prev(&self, skip_switcher: bool) {
-        self.get_guard().prev(skip_switcher)
-    }
-    fn next(&self, skip_switcher: bool) {
-        self.get_guard().next(skip_switcher)
-    }
-    fn set(&self, mode: InputMode) {
-        *self.get_guard() = mode;
-    }
-}
 
 #[derive(Clone)]
 struct LoginFormStatusMessage(Arc<Mutex<Option<StatusMessage>>>);
@@ -102,59 +72,6 @@ impl LoginFormStatusMessage {
     }
 }
 
-/// All the different modes for input
-#[derive(Clone, Copy)]
-enum InputMode {
-    /// Using the env switcher widget
-    Switcher,
-
-    /// Typing within the Username input field
-    Username,
-
-    /// Typing within the Password input field
-    Password,
-
-    /// Nothing selected
-    Normal,
-}
-
-impl InputMode {
-    /// Move to the next mode
-    fn next(&mut self, skip_switcher: bool) {
-        use InputMode::*;
-
-        *self = match self {
-            Normal => {
-                if skip_switcher {
-                    Username
-                } else {
-                    Switcher
-                }
-            }
-            Switcher => Username,
-            Username => Password,
-            Password => Password,
-        }
-    }
-
-    /// Move to the previous mode
-    fn prev(&mut self, skip_switcher: bool) {
-        use InputMode::*;
-
-        *self = match self {
-            Normal => Normal,
-            Switcher => Normal,
-            Username => {
-                if skip_switcher {
-                    Normal
-                } else {
-                    Switcher
-                }
-            }
-            Password => Username,
-        }
-    }
-}
 
 enum UIThreadRequest {
     Redraw,
@@ -167,60 +84,10 @@ enum UIThreadRequest {
 struct Widgets {
     background: BackgroundWidget,
     key_menu: KeyMenuWidget,
-    environment: Arc<Mutex<SwitcherWidget<PostLoginEnvironment>>>,
-    username: Arc<Mutex<InputFieldWidget>>,
-    password: Arc<Mutex<InputFieldWidget>>,
+    form_popup: FormPopupWidget
 }
 
 impl Widgets {
-    fn environment_guard(&self) -> MutexGuard<'_, SwitcherWidget<PostLoginEnvironment>> {
-        match self.environment.lock() {
-            Ok(guard) => guard,
-            Err(err) => {
-                error!("Lock failed. Reason: {}", err);
-                std::process::exit(1);
-            }
-        }
-    }
-    fn username_guard(&self) -> MutexGuard<'_, InputFieldWidget> {
-        match self.username.lock() {
-            Ok(guard) => guard,
-            Err(err) => {
-                error!("Lock failed. Reason: {}", err);
-                std::process::exit(1);
-            }
-        }
-    }
-    fn password_guard(&self) -> MutexGuard<'_, InputFieldWidget> {
-        match self.password.lock() {
-            Ok(guard) => guard,
-            Err(err) => {
-                error!("Lock failed. Reason: {}", err);
-                std::process::exit(1);
-            }
-        }
-    }
-
-    fn get_environment(&self) -> Option<(String, PostLoginEnvironment)> {
-        self.environment_guard()
-            .selected()
-            .map(|s| (s.title.clone(), s.content.clone()))
-    }
-    fn environment_try_select(&self, title: &str) {
-        self.environment_guard().try_select(title);
-    }
-    fn get_username(&self) -> String {
-        self.username_guard().get_content()
-    }
-    fn set_username(&self, content: &str) {
-        self.username_guard().set_content(content)
-    }
-    fn get_password(&self) -> String {
-        self.password_guard().get_content()
-    }
-    fn clear_password(&self) {
-        self.password_guard().clear()
-    }
 }
 
 /// App holds the state of the application
@@ -233,53 +100,11 @@ pub struct LoginForm {
 
     /// The configuration for the app
     config: Config,
+
+    render_popup: bool
 }
 
 impl LoginForm {
-    fn set_cache(&self) {
-        let env_remember = self.config.environment_switcher.remember;
-        let username_remember = self.config.username_field.remember;
-
-        if !env_remember && !username_remember {
-            info!("Nothing to cache.");
-            return;
-        }
-
-        let selected_env = if self.config.environment_switcher.remember {
-            self.widgets.get_environment().map(|(title, _)| title)
-        } else {
-            None
-        };
-        let username = self
-            .config
-            .username_field
-            .remember
-            .then_some(self.widgets.get_username());
-
-        info!("Setting cached information");
-        set_cache(selected_env.as_deref(), username.as_deref(), &self.config);
-    }
-
-    fn load_cache(&self) {
-        let env_remember = self.config.environment_switcher.remember;
-        let username_remember = self.config.username_field.remember;
-
-        let cached = get_cached_information(&self.config);
-
-        if username_remember {
-            if let Some(username) = cached.username() {
-                info!("Loading username '{}' from cache", username);
-                self.widgets.set_username(username);
-            }
-        }
-        if env_remember {
-            if let Some(env) = cached.environment() {
-                info!("Loading environment '{}' from cache", env);
-                self.widgets.environment_try_select(env);
-            }
-        }
-    }
-
     pub fn new(config: Config, preview: bool) -> LoginForm {
         LoginForm {
             preview,
@@ -290,80 +115,30 @@ impl LoginForm {
                     config.environment_switcher.clone(),
                     config.system_shell.clone(),
                 ),
-                environment: Arc::new(Mutex::new(SwitcherWidget::new(
-                    crate::post_login::get_envs(&config)
-                        .into_iter()
-                        .map(|(title, content)| SwitcherItem::new(title, content))
-                        .collect(),
-                    config.environment_switcher.clone(),
-                ))),
-                username: Arc::new(Mutex::new(InputFieldWidget::new(
-                    InputFieldDisplayType::Echo,
-                    config.username_field.style.clone(),
-                    String::default(),
-                ))),
-                password: Arc::new(Mutex::new(InputFieldWidget::new(
-                    InputFieldDisplayType::Replace(
-                        config
-                            .password_field
-                            .content_replacement_character
-                            .to_string(),
-                    ),
-                    config.password_field.style.clone(),
-                    String::default(),
-                ))),
+                form_popup: FormPopupWidget::new(config.clone()),
             },
             config,
+            render_popup: false
         }
     }
 
-    pub fn run(self, terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> io::Result<()> {
-        self.load_cache();
-        let input_mode = LoginFormInputMode::new(match self.config.focus_behaviour {
-            FocusBehaviour::FirstNonCached => match (
-                self.config.username_field.remember && !self.widgets.get_username().is_empty(),
-                self.config.environment_switcher.remember
-                    && self
-                        .widgets
-                        .get_environment()
-                        .map(|(title, _)| !title.is_empty())
-                        .unwrap_or(false),
-            ) {
-                (true, true) => InputMode::Password,
-                (true, _) => InputMode::Username,
-                _ => {
-                    if self.config.environment_switcher.switcher_visibility
-                        == SwitcherVisibility::Visible
-                    {
-                        InputMode::Switcher
-                    } else {
-                        InputMode::Username
-                    }
-                }
-            },
-            FocusBehaviour::NoFocus => InputMode::Normal,
-            FocusBehaviour::Environment => InputMode::Switcher,
-            FocusBehaviour::Username => InputMode::Username,
-            FocusBehaviour::Password => InputMode::Password,
-        });
+    pub fn run(mut self, terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> io::Result<()> {
         let status_message = LoginFormStatusMessage::new();
         let background = self.widgets.background.clone();
         let key_menu = self.widgets.key_menu.clone();
-        let environment = self.widgets.environment.clone();
-        let username = self.widgets.username.clone();
-        let password = self.widgets.password.clone();
+        let mut form_popup = self.widgets.form_popup.clone();
+        form_popup.load_input_mode();
+        form_popup.load_cache();
 
         let draw_action = terminal.draw(|f| {
-            let layout = Chunks::new(f);
-            login_form_render(
+            let layout = Chunks::new::<CrosstermBackend<io::Stdout>>(f);
+            login_form_render::<CrosstermBackend<io::Stdout>>(
                 f,
                 layout,
                 background.clone(),
                 key_menu.clone(),
-                environment.clone(),
-                username.clone(),
-                password.clone(),
-                input_mode.get(),
+                form_popup.clone(),
+                self.render_popup,
                 status_message.get(),
             );
         });
@@ -373,18 +148,19 @@ impl LoginForm {
             std::process::exit(1);
         }
 
-        let event_input_mode = input_mode.clone();
         let event_status_message = status_message.clone();
+        let mut form_popup_clone = form_popup.clone();
 
         let (req_send_channel, req_recv_channel) = channel();
         std::thread::spawn(move || {
             let mut switcher_hidden = self
                 .widgets
+                .form_popup
                 .environment
                 .lock()
                 .expect("Failed to grab environment lock")
                 .hidden();
-            let input_mode = event_input_mode;
+
             let status_message = event_status_message;
 
             let send_ui_request = |request: UIThreadRequest| match req_send_channel.send(request) {
@@ -392,15 +168,16 @@ impl LoginForm {
                 Err(err) => warn!("Failed to send UI request. Reason: {}", err),
             };
 
+            
             let pre_auth = || {
-                self.widgets.clear_password();
+                self.widgets.form_popup.clear_password();
 
                 status_message.set(InfoStatusMessage::Authenticating);
                 send_ui_request(UIThreadRequest::Redraw);
             };
             let pre_environment = || {
                 // Remember username and environment for next time
-                self.set_cache();
+                self.widgets.form_popup.set_cache();
 
                 status_message.set(InfoStatusMessage::LoggingIn);
                 send_ui_request(UIThreadRequest::Redraw);
@@ -426,7 +203,7 @@ impl LoginForm {
 
             loop {
                 if let Ok(Event::Key(key)) = event::read() {
-                    match (key.code, input_mode.get(), key.modifiers) {
+                    match (key.code, form_popup_clone.get_input_mode(), key.modifiers) {
                         (KeyCode::Enter, InputMode::Password, _) => {
                             if self.preview {
                                 // This is only for demonstration purposes
@@ -442,9 +219,9 @@ impl LoginForm {
                                 send_ui_request(UIThreadRequest::Redraw);
                             } else {
                                 let environment =
-                                    self.widgets.get_environment().map(|(_, content)| content);
-                                let username = self.widgets.get_username();
-                                let password = self.widgets.get_password();
+                                    self.widgets.form_popup.get_environment().map(|(_, content)| content);
+                                let username = self.widgets.form_popup.get_username();
+                                let password = self.widgets.form_popup.get_password();
                                 let config = self.config.clone();
 
                                 let Some(post_login_env) = environment else {
@@ -477,18 +254,17 @@ impl LoginForm {
                                 }
                             }
                         }
-                        (KeyCode::Char('s'), InputMode::Normal, _) => self.set_cache(),
-
+                        (KeyCode::Char('s'), InputMode::Normal, _) => self.widgets.form_popup.set_cache(),
                         // On the TTY, it triggers the ALT key for some reason.
                         (KeyCode::Up | KeyCode::BackTab, _, _)
                         | (KeyCode::Tab, _, KeyModifiers::ALT | KeyModifiers::SHIFT)
                         | (KeyCode::Char('p'), _, KeyModifiers::CONTROL) => {
-                            input_mode.prev(switcher_hidden);
+                            form_popup_clone.prev_input_mode(switcher_hidden);
                         }
 
                         (KeyCode::Enter | KeyCode::Down | KeyCode::Tab, _, _)
                         | (KeyCode::Char('n'), _, KeyModifiers::CONTROL) => {
-                            input_mode.next(switcher_hidden);
+                            form_popup_clone.next_input_mode(switcher_hidden);
                         }
 
                         // Esc is the overall key to get out of your input mode
@@ -500,22 +276,23 @@ impl LoginForm {
                         }
 
                         (KeyCode::Esc, _, _) => {
-                            input_mode.set(InputMode::Normal);
+                            form_popup_clone.set_input_mode(InputMode::Normal);
                         }
 
                         (KeyCode::F(_), _, _) => {
                             self.widgets.key_menu.key_press(key.code);
-                            self.widgets.environment_guard().key_press(key.code);
+                            self.widgets.form_popup.environment_guard().key_press(key.code);
 
                             switcher_hidden = self
                                 .widgets
+                                .form_popup
                                 .environment
                                 .lock()
                                 .expect("Failed to grab lock")
                                 .hidden();
 
-                            if matches!(input_mode.get(), InputMode::Switcher) && switcher_hidden {
-                                input_mode.next(true);
+                            if matches!(form_popup_clone.get_input_mode(), InputMode::Switcher) && switcher_hidden {
+                                form_popup_clone.next_input_mode(true);
                             }
                         }
 
@@ -524,13 +301,13 @@ impl LoginForm {
                         (k, mode, modifiers) => {
                             let status_message_opt = match mode {
                                 InputMode::Switcher => {
-                                    self.widgets.environment_guard().key_press(k)
+                                    self.widgets.form_popup.environment_guard().key_press(k)
                                 }
                                 InputMode::Username => {
-                                    self.widgets.username_guard().key_press(k, modifiers)
+                                    self.widgets.form_popup.username_guard().key_press(k, modifiers)
                                 }
                                 InputMode::Password => {
-                                    self.widgets.password_guard().key_press(k, modifiers)
+                                    self.widgets.form_popup.password_guard().key_press(k, modifiers)
                                 }
                                 _ => None,
                             };
@@ -553,17 +330,16 @@ impl LoginForm {
         while let Ok(request) = req_recv_channel.recv() {
             match request {
                 UIThreadRequest::Redraw => {
+                    self.render_popup = true;
                     let draw_action = terminal.draw(|f| {
-                        let layout = Chunks::new(f);
-                        login_form_render(
+                        let layout = Chunks::new::<CrosstermBackend<io::Stdout>>(f);
+                        login_form_render::<CrosstermBackend<io::Stdout>>(
                             f,
                             layout,
                             background.clone(),
                             key_menu.clone(),
-                            environment.clone(),
-                            username.clone(),
-                            password.clone(),
-                            input_mode.get(),
+                            form_popup.clone(),
+                            self.render_popup,
                             status_message.get(),
                         );
                     });
@@ -596,54 +372,23 @@ impl LoginForm {
     }
 }
 
+
 #[allow(clippy::too_many_arguments)]
 fn login_form_render<B: Backend>(
-    frame: &mut Frame<B>,
+    frame: &mut Frame,
     chunks: Chunks,
     background: BackgroundWidget,
     key_menu: KeyMenuWidget,
-    environment: Arc<Mutex<SwitcherWidget<PostLoginEnvironment>>>,
-    username: Arc<Mutex<InputFieldWidget>>,
-    password: Arc<Mutex<InputFieldWidget>>,
-    input_mode: InputMode,
+    form_popup: FormPopupWidget,
+    render_popup: bool,
     status_message: Option<StatusMessage>,
 ) {
     background.render(frame);
     key_menu.render(frame, chunks.key_menu);
-    environment
-        .lock()
-        .unwrap_or_else(|err| {
-            error!("Failed to lock post-login environment. Reason: {}", err);
-            std::process::exit(1);
-        })
-        .render(
-            frame,
-            chunks.switcher,
-            matches!(input_mode, InputMode::Switcher),
-        );
-    username
-        .lock()
-        .unwrap_or_else(|err| {
-            error!("Failed to lock username. Reason: {}", err);
-            std::process::exit(1);
-        })
-        .render(
-            frame,
-            chunks.username_field,
-            matches!(input_mode, InputMode::Username),
-        );
-    password
-        .lock()
-        .unwrap_or_else(|err| {
-            error!("Failed to lock password. Reason: {}", err);
-            std::process::exit(1);
-        })
-        .render(
-            frame,
-            chunks.password_field,
-            matches!(input_mode, InputMode::Password),
-        );
+    if render_popup {
+        form_popup.render(frame, &chunks);
+    }
 
     // Display Status Message
-    StatusMessage::render(status_message, frame, chunks.status_message);
+    StatusMessage::render::<B>(status_message, frame, chunks.status_message);
 }
