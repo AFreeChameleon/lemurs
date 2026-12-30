@@ -7,6 +7,7 @@ use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
+use crate::{Hooks, StartSessionError, start_session};
 use crate::config::{Config, FocusBehaviour, SwitcherVisibility};
 use crate::info_caching::{get_cached_information, set_cache};
 use crate::ui::form_popup::FormPopupWidget;
@@ -147,12 +148,52 @@ impl LoginForm {
 
         let (req_send_channel, req_recv_channel) = channel();
         std::thread::spawn(move || {
-            // let input_mode = event_input_mode;
+            let mut switcher_hidden = self
+                .widgets
+                .form_popup
+                .environment
+                .lock()
+                .expect("Failed to grab environment lock")
+                .hidden();
+
             let status_message = event_status_message;
 
             let send_ui_request = |request: UIThreadRequest| match req_send_channel.send(request) {
                 Ok(_) => {}
                 Err(err) => warn!("Failed to send UI request. Reason: {}", err),
+            };
+
+            
+            let pre_auth = || {
+                self.widgets.form_popup.clear_password();
+
+                status_message.set(InfoStatusMessage::Authenticating);
+                send_ui_request(UIThreadRequest::Redraw);
+            };
+            let pre_environment = || {
+                // Remember username and environment for next time
+                self.widgets.form_popup.set_cache();
+
+                status_message.set(InfoStatusMessage::LoggingIn);
+                send_ui_request(UIThreadRequest::Redraw);
+
+                // Disable the rendering of the login manager
+                send_ui_request(UIThreadRequest::DisableTui);
+            };
+            let pre_return = || {
+                // Enable the rendering of the login manager
+                send_ui_request(UIThreadRequest::EnableTui);
+
+                status_message.clear();
+                send_ui_request(UIThreadRequest::Redraw);
+            };
+
+            let hooks = Hooks {
+                pre_validate: None,
+                pre_auth: Some(&pre_auth),
+                pre_environment: Some(&pre_environment),
+                pre_wait: None,
+                pre_return: Some(&pre_return),
             };
 
             loop {
@@ -171,18 +212,54 @@ impl LoginForm {
 
                                 status_message.clear();
                                 send_ui_request(UIThreadRequest::Redraw);
+                            } else {
+                                let environment =
+                                    self.widgets.form_popup.get_environment().map(|(_, content)| content);
+                                let username = self.widgets.form_popup.get_username();
+                                let password = self.widgets.form_popup.get_password();
+                                let config = self.config.clone();
+
+                                let Some(post_login_env) = environment else {
+                                    status_message.set(ErrorStatusMessage::NoGraphicalEnvironment);
+                                    send_ui_request(UIThreadRequest::Redraw);
+                                    continue;
+                                };
+
+                                match start_session(
+                                    &username,
+                                    &password,
+                                    &post_login_env,
+                                    &hooks,
+                                    &config,
+                                ) {
+                                    Ok(()) => {}
+                                    Err(StartSessionError::AuthenticationError(err)) => {
+                                        status_message
+                                            .set(ErrorStatusMessage::AuthenticationError(err));
+                                        send_ui_request(UIThreadRequest::Redraw);
+                                    }
+                                    Err(StartSessionError::ForkFailed) => {
+                                        error!("Failed to fork session child process");
+                                        send_ui_request(UIThreadRequest::EnableTui);
+
+                                        status_message
+                                            .set(ErrorStatusMessage::FailedGraphicalEnvironment);
+                                        send_ui_request(UIThreadRequest::Redraw);
+                                    }
+                                }
                             }
                         }
+                        (KeyCode::Char('s'), InputMode::Normal, _) => self.widgets.form_popup.set_cache(),
                         // On the TTY, it triggers the ALT key for some reason.
                         (KeyCode::Up | KeyCode::BackTab, _, _)
                         | (KeyCode::Tab, _, KeyModifiers::ALT | KeyModifiers::SHIFT)
                         | (KeyCode::Char('p'), _, KeyModifiers::CONTROL) => {
-                            form_popup_clone.prev_input_mode(false);
+                            form_popup_clone.prev_input_mode(switcher_hidden);
                         }
 
                         (KeyCode::Enter | KeyCode::Down | KeyCode::Tab, _, _)
                         | (KeyCode::Char('n'), _, KeyModifiers::CONTROL) => {
-                            form_popup_clone.next_input_mode(false);
+                            form_popup_clone.next_input_mode(switcher_hidden);
                         }
 
                         // Esc is the overall key to get out of your input mode
@@ -276,17 +353,6 @@ impl LoginForm {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-fn background_render<B: Backend>(
-    frame: &mut Frame,
-    chunks: Chunks,
-    background: BackgroundWidget,
-    key_menu: KeyMenuWidget,
-) {
-    background.render(frame);
-    key_menu.render(frame, chunks.key_menu);
-}
-
 
 #[allow(clippy::too_many_arguments)]
 fn login_form_render<B: Backend>(
@@ -300,28 +366,6 @@ fn login_form_render<B: Backend>(
     background.render(frame);
     key_menu.render(frame, chunks.key_menu);
     form_popup.render(frame, &chunks);
-    // username
-    //     .lock()
-    //     .unwrap_or_else(|err| {
-    //         error!("Failed to lock username. Reason: {}", err);
-    //         std::process::exit(1);
-    //     })
-    //     .render(
-    //         frame,
-    //         chunks.username_field,
-    //         matches!(input_mode, InputMode::Username),
-    //     );
-    // password
-    //     .lock()
-    //     .unwrap_or_else(|err| {
-    //         error!("Failed to lock password. Reason: {}", err);
-    //         std::process::exit(1);
-    //     })
-    //     .render(
-    //         frame,
-    //         chunks.password_field,
-    //         matches!(input_mode, InputMode::Password),
-    //     );
 
     // Display Status Message
     StatusMessage::render::<B>(status_message, frame, chunks.status_message);

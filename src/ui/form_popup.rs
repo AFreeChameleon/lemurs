@@ -6,6 +6,8 @@ use super::chunks::Chunks;
 
 use crate::config::{Config, FocusBehaviour, SwitcherVisibility, get_color};
 use crate::info_caching::{get_cached_information, set_cache};
+use crate::post_login::PostLoginEnvironment;
+use crate::ui::switcher::{SwitcherItem, SwitcherWidget};
 use ratatui::{
     Frame, buffer::Buffer, layout::{Alignment, Constraint, Layout, Rect}, style::{Color, Style}, text::{Line, Span, Text}, widgets::{Block, Borders, Paragraph, Wrap},
 };
@@ -105,6 +107,8 @@ impl LoginFormInputMode {
 pub struct FormPopupWidget {
     pub username: Arc<Mutex<InputFieldWidget>>,
     pub password: Arc<Mutex<InputFieldWidget>>,
+    pub environment: Arc<Mutex<SwitcherWidget<PostLoginEnvironment>>>,
+
     pub input_mode: Option<LoginFormInputMode>,
     config: Config
 }
@@ -127,6 +131,13 @@ impl FormPopupWidget {
                 ),
                 config.password_field.style.clone(),
                 String::default(),
+            ))),
+            environment: Arc::new(Mutex::new(SwitcherWidget::new(
+                crate::post_login::get_envs(&config)
+                .into_iter()
+                .map(|(title, content)| SwitcherItem::new(title, content))
+                .collect(),
+                config.environment_switcher.clone(),
             ))),
             input_mode: None
         }
@@ -180,12 +191,25 @@ impl FormPopupWidget {
             Constraint::Length(2),
             Constraint::Length(3),
             Constraint::Length(3),
+            Constraint::Length(3),
         ]).spacing(1);
-        let [_, mut username_area, mut password_area] = area.layout(&controls_layout);
+        let [_, mut environment_area, mut username_area, mut password_area] = area.layout(&controls_layout);
 
+        self.add_x_padding(&mut environment_area, 4);
         self.add_x_padding(&mut username_area, 4);
         self.add_x_padding(&mut password_area, 4);
 
+        self.environment
+            .lock()
+            .unwrap_or_else(|err| {
+                error!("Failed to lock post-login environment. Reason: {}", err);
+                std::process::exit(1);
+            })
+            .render(
+                frame,
+                environment_area,
+                matches!(self.input_mode.as_ref().unwrap().get(), InputMode::Switcher),
+            );
         self.username
             .lock()
             .unwrap_or_else(|err| {
@@ -233,12 +257,31 @@ impl FormPopupWidget {
             }
         }
     }
+    fn environment_guard(&self) -> MutexGuard<'_, SwitcherWidget<PostLoginEnvironment>> {
+        match self.environment.lock() {
+            Ok(guard) => guard,
+            Err(err) => {
+                error!("Lock failed. Reason: {}", err);
+                std::process::exit(1);
+            }
+        }
+    }
+
 
     pub fn get_username(&self) -> String {
         self.username_guard().get_content()
     }
     pub fn set_username(&self, content: &str) {
         self.username_guard().set_content(content)
+    }
+    pub fn get_environment(&self) -> Option<(String, PostLoginEnvironment)> {
+        self.environment_guard()
+            .selected()
+            .map(|s| (s.title.clone(), s.content.clone()))
+    }
+
+    pub fn environment_try_select(&self, title: &str) {
+        self.environment_guard().try_select(title);
     }
     pub fn get_password(&self) -> String {
         self.password_guard().get_content()
@@ -274,6 +317,30 @@ impl FormPopupWidget {
         self.input_mode.as_mut().unwrap().next(skip_switcher);
     }
 
+    pub fn set_cache(&self) {
+        let env_remember = self.config.environment_switcher.remember;
+        let username_remember = self.config.username_field.remember;
+
+        if !env_remember && !username_remember {
+            info!("Nothing to cache.");
+            return;
+        }
+
+        let selected_env = if self.config.environment_switcher.remember {
+            self.get_environment().map(|(title, _)| title)
+        } else {
+            None
+        };
+        let username = self
+            .config
+            .username_field
+            .remember
+            .then_some(self.get_username());
+
+        info!("Setting cached information");
+        set_cache(selected_env.as_deref(), username.as_deref(), &self.config);
+    }
+
     fn load_cache(&self) {
         let env_remember = self.config.environment_switcher.remember;
         let username_remember = self.config.username_field.remember;
@@ -299,26 +366,4 @@ impl FormPopupWidget {
     fn primary_style(&self) -> Style {
         Style::default().fg(get_color("#E8232E"))
     }
-}
-
-fn centered_rect(percent_x: u16, percent_y: u16, r: Rect) -> Rect {
-    // Cut the given rectangle into three vertical pieces
-    let popup_layout = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([
-            Constraint::Percentage((100 - percent_y) / 2),
-            Constraint::Percentage(percent_y),
-            Constraint::Percentage((100 - percent_y) / 2),
-        ])
-        .split(r);
-
-    // Then cut the middle vertical piece into three width-wise pieces
-    Layout::default()
-        .direction(Direction::Horizontal)
-        .constraints([
-            Constraint::Percentage((100 - percent_x) / 2),
-            Constraint::Percentage(percent_x),
-            Constraint::Percentage((100 - percent_x) / 2),
-        ])
-        .split(popup_layout[1])[1] // Return the middle chunk
 }
