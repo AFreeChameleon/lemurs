@@ -256,6 +256,48 @@ repository. Pull requests are also welcome.
 [pam]: https://en.wikipedia.org/wiki/Pluggable_authentication_module
 [TOML]: https://toml.io/
 
+## Greetd
+
+This project is now integrated with cage and greetd. If you tried making it work with just using lemurs
+as the login client it will look awful because the default linux terminal does not support unicode
+glyphs. Do this:
+
+```
+sudo pacman -S greetd cage kitty
+sudo touch /var/log/lemurs.log /var/cache/lemurs
+sudo chown greeter /var/log/lemurs.log /var/cache/lemurs
+```
+
+And then copy your existing `kitty.conf` file into `/etc/greetd/kitty.conf` paste in your existing kitty.conf file
+but add these lines:
+
+```
+clear_all_shortcuts yes
+clear_all_mouse_actions yes
+allow_remote_control no
+startup_session none
+confirm_os_window_close 0
+```
+
+To not have keyboard shortcuts to escape the lemurs screen. Also if you have window padding
+on, you should remove it.
+
+Now in your `/etc/greetd/config.toml` file write these lines:
+
+```
+[default_session]
+command = "env XDG_CACHE_HOME=/tmp/greeter-cache cage -s -- kitty --config /etc/greetd/kitty.conf /usr/bin/lemurs"
+```
+
+And then bear in mind installing lemurs also adds a service so make sure to disable it and enable greetd:
+```
+sudo systemctl disable lemurs
+sudo systemctl enable greetd
+```
+
+
+---
+
 ## My Configuration
 ```
 # The tty which contains lemurs. This has to be mirrored in the lemurs.service
