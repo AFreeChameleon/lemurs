@@ -14,6 +14,7 @@ mod auth;
 mod chvt;
 mod cli;
 mod config;
+mod greetd;
 mod info_caching;
 mod post_login;
 mod ui;
@@ -202,7 +203,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         config.do_log = false;
     }
 
-    if !cli.preview {
+    if !cli.preview && !greetd::is_greeter() {
         if std::env::var("XDG_SESSION_TYPE").is_ok() {
             eprintln!(
                 "Lemurs cannot be ran without `--preview` within an existing session. Namely, `XDG_SESSION_TYPE` is set."
@@ -298,6 +299,10 @@ fn start_session(
         "Starting new session for '{}' in environment '{:?}'",
         username, post_login_env
     );
+
+    if greetd::is_greeter() {
+        return greetd::start_session(username, password, post_login_env, hooks, config);
+    }
 
     if let Some(pre_validate_hook) = hooks.pre_validate {
         pre_validate_hook();
