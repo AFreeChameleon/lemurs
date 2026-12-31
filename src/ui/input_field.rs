@@ -262,7 +262,7 @@ impl InputFieldWidget {
         };
 
         let block = if self.style.show_border {
-            block.borders(Borders::ALL).style(border_style)
+            block.borders(Borders::BOTTOM).style(border_style)
         } else {
             block
         };
