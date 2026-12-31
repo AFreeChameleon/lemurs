@@ -1,6 +1,7 @@
 use ratatui::backend::Backend;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Style};
+use ratatui::text::{Line, Text};
 use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 use crate::auth::AuthenticationError;
@@ -82,16 +83,17 @@ impl StatusMessage {
         matches!(self, Self::Error(_))
     }
 
-    pub fn render<B: Backend>(status: Option<Self>, frame: &mut Frame, area: Rect) {
+    pub fn render(status: Option<Self>, frame: &mut Frame, area: Rect) {
         if let Some(status_message) = status {
             let text: Box<str> = status_message.clone().into();
-            let widget = Paragraph::new(text.as_ref()).style(Style::default().fg(
+            let style = Style::default().fg(
                 if status_message.is_error() {
                     Color::Red
                 } else {
                     Color::Yellow
                 },
-            ));
+            );
+            let widget = Text::from(text.as_ref()).style(style);
 
             frame.render_widget(widget, area);
         } else {

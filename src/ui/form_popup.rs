@@ -8,6 +8,7 @@ use super::chunks::Chunks;
 use crate::config::{Config, FocusBehaviour, SwitcherVisibility, get_color};
 use crate::info_caching::{get_cached_information, set_cache};
 use crate::post_login::PostLoginEnvironment;
+use crate::ui::status_message::StatusMessage;
 use crate::ui::switcher::{SwitcherItem, SwitcherWidget};
 use ratatui::{
     Frame, buffer::Buffer, layout::{Alignment, Constraint, Layout, Rect}, style::{Color, Style}, text::{Line, Span, Text}, widgets::{Block, Borders, Paragraph, Wrap},
@@ -144,7 +145,7 @@ impl FormPopupWidget {
         }
     }
 
-    pub fn render(&self, frame: &mut Frame) {
+    pub fn render(&self, frame: &mut Frame, status_message: Option<StatusMessage>) {
         if self.input_mode.is_none() {
             error!("load_input_mode has not been ran yet.");
             std::process::exit(1);
@@ -174,12 +175,20 @@ impl FormPopupWidget {
             Constraint::Length(3),
             Constraint::Length(3),
             Constraint::Length(3),
+            Constraint::Length(1),
         ]).spacing(1);
-        let [_, mut environment_area, mut username_area, mut password_area] = area.layout(&controls_layout);
+        let [
+            _,
+            mut environment_area,
+            mut username_area,
+            mut password_area,
+            mut status_message_area
+        ] = area.layout(&controls_layout);
 
         self.add_x_padding(&mut environment_area, 4);
         self.add_x_padding(&mut username_area, 4);
         self.add_x_padding(&mut password_area, 4);
+        self.add_x_padding(&mut status_message_area, 4);
 
         self.environment
             .lock()
@@ -214,6 +223,8 @@ impl FormPopupWidget {
                 password_area,
                 matches!(self.input_mode.as_ref().unwrap().get(), InputMode::Password),
             );
+
+        StatusMessage::render(status_message, frame, status_message_area);
     }
 
     fn add_x_padding(&self, area: &mut Rect, x_padding: u16) {

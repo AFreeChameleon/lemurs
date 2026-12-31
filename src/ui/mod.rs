@@ -376,8 +376,5 @@ fn login_form_render<B: Backend>(
 ) {
     background.render(frame);
     key_menu.render(frame, chunks.key_menu);
-    form_popup.render(frame);
-
-    // Display Status Message
-    StatusMessage::render::<B>(status_message, frame, chunks.status_message);
+    form_popup.render(frame, status_message);
 }
