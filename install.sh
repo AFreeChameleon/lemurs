@@ -75,6 +75,7 @@ $ROOT_CMD cp -f extra/lemurs.service /usr/lib/systemd/system/lemurs.service
 if [ $? -ne 0 ]; then exit 1; fi
 
 # Enable lemurs
-echo 'Enable the lemurs service'
-$ROOT_CMD systemctl enable lemurs.service
-if [ $? -ne 0 ]; then exit 1; fi
+echo "Since we're using greetd we are not starting the lemurs service"
+# echo 'Enable the lemurs service'
+# $ROOT_CMD systemctl enable lemurs.service
+# if [ $? -ne 0 ]; then exit 1; fi

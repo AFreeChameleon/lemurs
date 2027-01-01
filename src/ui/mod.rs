@@ -301,7 +301,12 @@ impl LoginForm {
                                     self.widgets.form_popup.password_guard().key_press(k, modifiers)
                                 }
                                 InputMode::Hidden => {
-                                    self.widgets.form_popup.next_input_mode(switcher_hidden);
+                                    let cached = get_cached_information(&self.config);
+                                    if cached.username().is_some() && cached.environment().is_some() {
+                                        self.widgets.form_popup.set_input_mode(InputMode::Password);
+                                    } else {
+                                        self.widgets.form_popup.next_input_mode(switcher_hidden);
+                                    }
                                     None
                                 },
                             };
